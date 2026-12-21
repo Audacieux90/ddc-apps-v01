@@ -504,14 +504,14 @@ _taskDrawerItem("DCC List Gang TA"),
 if (department == "Inventory Control") _taskDrawerItem("DCC IC"),
 if (department == "Quality Assurance") _taskDrawerItem("DCC QA"),
 _taskDrawerItem("DCC Rokok"),
-taskDrawerItem("DCC Khusus"),
+_taskDrawerItem("DCC Khusus"),
 const Divider(),
 ListTile(
 leading: const Icon(Icons.picture_as_pdf, color: Colors.red),
 title: const Text("Print Report"),
 onTap: () {
 Navigator.pop(context);
-Navigator.push(context, MaterialPageRoute(builder: () => const PrintReportScreen()));
+Navigator.push(context, MaterialPageRoute(builder: (_) => const PrintReportScreen()));
 },
 ),
 ],
@@ -527,7 +527,7 @@ onTap: _logout,
 ),
 );
 }
-Widget taskDrawerItem(String taskType) {
+Widget _taskDrawerItem(String taskType) {
 return ListTile(
 leading: const Icon(Icons.assignment_turned_in_outlined, color: Color(0xFF1565C0)),
 title: Text(taskType),
@@ -535,7 +535,7 @@ onTap: () async {
 Navigator.pop(context);
 await Navigator.push(
 context,
-MaterialPageRoute(builder: () => TaskListScreen(taskType: taskType)),
+MaterialPageRoute(builder: (_) => TaskListScreen(taskType: taskType)),
 );
 _loadData();
 },
@@ -545,9 +545,9 @@ _loadData();
 class SettingScreen extends StatefulWidget {
 const SettingScreen({super.key});
 @override
-State createState() => _SettingScreenState();
+State<SettingScreen> createState() => _SettingScreenState();
 }
-class _SettingScreenState extends State {
+class _SettingScreenState extends State<SettingScreen> {
 final _nameCtrl = TextEditingController();
 String staffId = "";
 String department = "";
@@ -556,13 +556,13 @@ String? _newPhotoBase64;
 bool isSavingProfile = false;
 bool isLoadingLines = true;
 bool isSavingLines = false;
-final List lineOptions = [
+final List<String> lineOptions = [
 "", "Line 1", "Line 2", "Line 3", "Line 4", "Line 5",
 "Line 6", "Line 7", "Line 8", "Line 9", "Line 10",
 "Line 11", "Line 12", "Line 13", "Line 14", "Line 15",
 "Rokok", "Chiller", "Freezer", "Produce"
 ];
-final List underOptions = ["", "5", "4", "3", "2", "1"];
+final List<String> underOptions = ["", "5", "4", "3", "2", "1"];
 List<Map<String, dynamic>> lineRows = List.generate(5, (_) => {"line": "", "under": "", "totalSku": 0});
 @override
 void initState() {
@@ -612,7 +612,7 @@ final res = await ApiService.postRequest({
 "action": "updateProfile",
 "staffId": staffId,
 "newName": _nameCtrl.text.trim(),
-"photoBase64": newPhotoBase64 ?? "",
+"photoBase64": _newPhotoBase64 ?? "",
 "fileName": "${staffId}${DateTime.now().millisecondsSinceEpoch}.jpg",
 });
 setState(() => isSavingProfile = false);
@@ -731,7 +731,7 @@ child: Row(
 children: [
 Expanded(
 flex: 3,
-child: DropdownButtonFormField(
+child: DropdownButtonFormField<String>(
 value: lineOptions.contains(currentLine) ? currentLine : "",
 isExpanded: true,
 decoration: const InputDecoration(contentPadding: EdgeInsets.symmetric(horizontal: 8), border: OutlineInputBorder()),
@@ -742,7 +742,7 @@ onChanged: (val) => setState(() => lineRows[idx]["line"] = val ?? ""),
 const SizedBox(width: 8),
 Expanded(
 flex: 2,
-child: DropdownButtonFormField(
+child: DropdownButtonFormField<String>(
 value: underOptions.contains(currentUnder) ? currentUnder : "",
 isExpanded: true,
 decoration: const InputDecoration(contentPadding: EdgeInsets.symmetric(horizontal: 8), border: OutlineInputBorder()),
@@ -782,7 +782,7 @@ child: isSavingLines ? const CircularProgressIndicator(color: Colors.white) : co
 );
 }
 }
-```dart
+
 class TaskListScreen extends StatefulWidget {
   final String taskType;
   const TaskListScreen({super.key, required this.taskType});
@@ -1035,6 +1035,7 @@ class _StockOpnameEditScreenState extends State<StockOpnameEditScreen> {
       });
     }
     }
+    
 Future _submit() async {
 if (slocStatus == "Belum Scan") {
 _alert("Harap scan SLOC / Rack terlebih dahulu!");
@@ -1196,19 +1197,19 @@ Row(
 children: [
 Expanded(
 child: TextField(
-controller: goodCtrl,
+controller: _goodCtrl,
 keyboardType: TextInputType.number,
 decoration: const InputDecoration(labelText: "Qty Good *", border: OutlineInputBorder()),
-onChanged: () => setState(() {}),
+onChanged: (_) => setState(() {}),
 ),
 ),
 const SizedBox(width: 12),
 Expanded(
 child: TextField(
-controller: badCtrl,
+controller: _badCtrl,
 keyboardType: TextInputType.number,
 decoration: const InputDecoration(labelText: "Qty Bad", border: OutlineInputBorder()),
-onChanged: () => setState(() {}),
+onChanged: (_) => setState(() {}),
 ),
 ),
 ],
@@ -1341,13 +1342,13 @@ Navigator.pop(context, barcodes.first.rawValue);
 class PrintReportScreen extends StatefulWidget {
 const PrintReportScreen({super.key});
 @override
-State createState() => _PrintReportScreenState();
+State<PrintReportScreen> createState() => _PrintReportScreenState();
 }
-class _PrintReportScreenState extends State {
+class _PrintReportScreenState extends State<PrintReportScreen> {
 String selectedReport = "DCC List Gang TA";
 Uint8List? pdfBytes;
 bool isLoading = false;
-final List reportTypes = [
+final List<String> reportTypes = [
 "DCC List Gang TA",
 "DCC IC",
 "DCC QA",
@@ -1394,7 +1395,7 @@ padding: const EdgeInsets.all(12),
 child: Row(
 children: [
 Expanded(
-child: DropdownButtonFormField(
+child: DropdownButtonFormField<String>(
 value: selectedReport,
 decoration: const InputDecoration(labelText: "Pilih Jenis Report", border: OutlineInputBorder()),
 items: reportTypes.map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
