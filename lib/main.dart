@@ -448,7 +448,7 @@ final _photoFileCtrl = TextEditingController();
 String staffId = "", name = "", department = "", photoUrl = "";
 String? _newPhotoBase64;
 bool isSavingProfile = false, isLoadingLines = true, isSavingLines = false;
-• final List<String> lineOptions = [
+final List<String> lineOptions = [
 "", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O",
 "TRANSIT", "PALLET", "NH", "CF", "CC", "RP", "RF", "RB", "HD", "BADSTOCK"
 ];
