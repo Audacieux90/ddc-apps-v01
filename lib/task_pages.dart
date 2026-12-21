@@ -687,7 +687,7 @@ style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 
 icon: const Icon(Icons.fullscreen, size: 16),
 label: const Text("Lihat detail", style: TextStyle(fontSize: 11)),
 onPressed: active
-? () => Navigator.push(context, MaterialPageRoute(builder: () => Scaffold(appBar: AppBar(title: Text(selectedReport ?? "Detail PDF")), body: SfPdfViewer.memory(pdfBytes!))))
+? () => Navigator.push(context, MaterialPageRoute(builder: (_) => Scaffold(appBar: AppBar(title: Text(selectedReport ?? "Detail PDF")), body: SfPdfViewer.memory(pdfBytes!))))
 : null,
 ),
 ],
