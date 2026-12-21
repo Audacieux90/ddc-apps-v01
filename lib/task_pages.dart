@@ -1,4 +1,3 @@
-```dart
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
@@ -42,7 +41,7 @@ class _TaskListScreenState extends State<TaskListScreen> {
       setState(() {
         isLoading = false;
         if (res["status"] == "success") {
-          child: DropdownButton<String>(
+          tasks = res["tasks"] ?? [];
         }
       });
     }
@@ -439,7 +438,7 @@ Text(val, style: TextStyle(color: borderAndText, fontSize: 22, fontWeight: FontW
 ),
 );
 }
-Widget qtyInputBox(String title, TextEditingController ctrl, Color bg, bool editable) {
+Widget _qtyInputBox(String title, TextEditingController ctrl, Color bg, bool editable) {
 return Column(
 children: [
 Text(title, style: const TextStyle(color: Colors.white, fontSize: 15)),
@@ -454,7 +453,7 @@ keyboardType: TextInputType.number,
 textAlign: TextAlign.center,
 style: const TextStyle(color: Colors.black, fontSize: 18, fontWeight: FontWeight.bold),
 decoration: const InputDecoration(border: InputBorder.none, contentPadding: EdgeInsets.zero),
-onChanged: () => setState(() {}),
+onChanged: (_) => setState(() {}),
 ),
 ),
 ],
@@ -518,9 +517,9 @@ class CustomBarcodeScannerScreen extends StatefulWidget {
 final String title;
 const CustomBarcodeScannerScreen({super.key, required this.title});
 @override
-State createState() => _CustomBarcodeScannerScreenState();
+State<CustomBarcodeScannerScreen> createState() => _CustomBarcodeScannerScreenState();
 }
-class _CustomBarcodeScannerScreenState extends State {
+class _CustomBarcodeScannerScreenState extends State<CustomBarcodeScannerScreen> {
 String statusText = "QR code can't be read";
 Color statusColor = Colors.red;
 bool done = false;
@@ -581,10 +580,10 @@ child: Text(statusText, textAlign: TextAlign.center, style: TextStyle(color: sta
 class PrintReportScreen extends StatefulWidget {
 const PrintReportScreen({super.key});
 @override
-State createState() => _PrintReportScreenState();
+State<PrintReportScreen> createState() => _PrintReportScreenState();
 }
-class _PrintReportScreenState extends State {
-final _scaffoldKey = GlobalKey();
+class _PrintReportScreenState extends State<PrintReportScreen> {
+final _scaffoldKey = GlobalKey<ScaffoldState>();
 final PdfViewerController _pdfCtrl = PdfViewerController();
 String? selectedReport;
 Uint8List? pdfBytes;
@@ -656,7 +655,7 @@ height: 32,
 padding: const EdgeInsets.symmetric(horizontal: 8),
 decoration: BoxDecoration(color: const Color(0xFFECEFF1), borderRadius: BorderRadius.circular(6), border: Border.all(color: Colors.grey.shade400)),
 child: DropdownButtonHideUnderline(
-child: DropdownButton(
+child: DropdownButton<String>(
 value: selectedReport,
 isExpanded: true,
 hint: const Text("", style: TextStyle(fontSize: 12)),
@@ -664,7 +663,7 @@ items: ["DCC List Gang TA", "DCC IC", "DCC QA", "DCC Rokok", "DCC Khusus"]
 .map((e) => DropdownMenuItem(value: e, child: Text(e, style: const TextStyle(fontSize: 11.5))))
 .toList(),
 onChanged: (v) {
-if (v != null) loadPdf(v);
+if (v != null) _loadPdf(v);
 },
 ),
 ),
@@ -696,7 +695,7 @@ onPressed: active
 const SizedBox(height: 4),
 Row(
 children: [
-Text("Hal.  currentPage / totalPages", style: const TextStyle(fontSize: 12)),
+Text("Hal.  $currentPage / $totalPages", style: const TextStyle(fontSize: 12)),
 const SizedBox(width: 12),
 IconButton(
 icon: const Icon(Icons.remove, size: 18),
