@@ -316,7 +316,7 @@ Text("${staffSummary['total'] ?? 0} SKU", style: const TextStyle(fontSize: 24, f
 const SizedBox(height: 8),
 _styledGridTable(
 headers: const ["List Gang TA", "DCC IC", "DCC QA", "DCC Rokok", "DCC Khusus"],
-flexes: const,
+flexes: const [1, 1, 1, 1, 1],
 rows: [
 [
 "${staffSummary['gangTa'] ?? 0}",
@@ -340,7 +340,7 @@ const Text("Daily Monitoring Task :", style: TextStyle(fontSize: 14, fontWeight:
 const SizedBox(height: 6),
 _styledGridTable(
 headers: const ["No.", "Task", "Total SKU", "Completed", "%"],
-flexes: const,
+flexes: const [1, 1, 1, 1, 1],
 leftAlignCol: 1,
 rows: dailyTasks.map((t) => [
 "${t['no']}",
@@ -365,7 +365,7 @@ const Text("Monthly Monitoring SKU By Line :", style: TextStyle(fontSize: 14, fo
 const SizedBox(height: 6),
 _styledGridTable(
 headers: const ["No.", "Line", "Total SKU", "Counted", "%"],
-flexes: const,
+flexes: const [1, 1, 1, 1, 1],
 rows: monthlyLines.map((l) => [
 "${l['no']}",
 "${l['line']}",
@@ -439,10 +439,10 @@ style: TextStyle(fontSize: 11, fontWeight: isTotalRow ? FontWeight.bold : FontWe
 class SettingScreen extends StatefulWidget {
 const SettingScreen({super.key});
 @override
-State createState() => _SettingScreenState();
+State<SettingScreen> createState() => _SettingScreenState();
 }
-class _SettingScreenState extends State {
-final _scaffoldKey = GlobalKey();
+class _SettingScreenState extends State<SettingScreen> {
+final _scaffoldKey = GlobalKey<ScaffoldState>();
 final _nameCtrl = TextEditingController();
 final _photoFileCtrl = TextEditingController();
 String staffId = "", name = "", department = "", photoUrl = "";
@@ -696,7 +696,7 @@ height: 34,
 padding: const EdgeInsets.symmetric(horizontal: 6),
 color: Colors.white,
 child: DropdownButtonHideUnderline(
-child: DropdownButton(
+child: DropdownButton<String>(
 value: lineOptions.contains(cLine) ? cLine : "",
 isExpanded: true,
 icon: const Icon(Icons.arrow_drop_down, color: Colors.black),
