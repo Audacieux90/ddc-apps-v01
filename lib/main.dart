@@ -259,8 +259,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
   String staffId = "", name = "", department = "", photoUrl = "";
   bool isLoading = true;
   Map<String, dynamic> staffSummary = {};
-List dailyTasks = [];
-List monthlyLines = [];
+List<dynamic> dailyTasks = [];
+List<dynamic> monthlyLines = [];
 @override
 void initState() {
 super.initState();
@@ -386,7 +386,7 @@ rows: monthlyLines.map((l) => [
 ),
 );
 }
-Widget _styledGridTable({required List headers, required List flexes, required List<List> rows, int? leftAlignCol}) {
+Widget _styledGridTable({required List<String> headers, required List<int> flexes, required List<List<String>> rows, int? leftAlignCol}) {
 return Container(
 decoration: BoxDecoration(border: Border.all(color: Colors.white, width: 1)),
 child: Column(
@@ -500,8 +500,8 @@ final res = await ApiService.postRequest({
 "action": "updateProfile",
 "staffId": staffId,
 "newName": _nameCtrl.text.trim(),
-"photoBase64": newPhotoBase64 ?? "",
-"fileName": "${staffId}${DateTime.now().millisecondsSinceEpoch}.jpg",
+"photoBase64": _newPhotoBase64 ?? "",
+"fileName": "${staffId}_${DateTime.now().millisecondsSinceEpoch}.jpg",
 });
 setState(() => isSavingProfile = false);
 if (res["status"] == "success") {
@@ -714,7 +714,7 @@ height: 34,
 padding: const EdgeInsets.symmetric(horizontal: 6),
 color: Colors.white,
 child: DropdownButtonHideUnderline(
-child: DropdownButton(
+child: DropdownButton<String>(
 value: underOptions.contains(cUnder) ? cUnder : "",
 isExpanded: true,
 icon: const Icon(Icons.arrow_drop_down, color: Colors.black),
