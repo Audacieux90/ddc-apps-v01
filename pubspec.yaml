@@ -1,7 +1,7 @@
 name: ddc_apps_v01
 description: DDC Stock Under 5 IC & QA - PSG
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.0.0+2
 
 environment:
   sdk: '>=3.2.0 <4.0.0'
@@ -23,3 +23,6 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - bg.png
+    - logo.png
