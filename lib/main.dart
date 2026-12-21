@@ -448,11 +448,11 @@ final _photoFileCtrl = TextEditingController();
 String staffId = "", name = "", department = "", photoUrl = "";
 String? _newPhotoBase64;
 bool isSavingProfile = false, isLoadingLines = true, isSavingLines = false;
-final List lineOptions = [
+• final List<String> lineOptions = [
 "", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O",
 "TRANSIT", "PALLET", "NH", "CF", "CC", "RP", "RF", "RB", "HD", "BADSTOCK"
 ];
-final List underOptions = ["", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "ALL"];
+final List<String> underOptions = ["", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "ALL"];
 List<Map<String, dynamic>> lineRows = List.generate(5, (_) => {"line": "", "under": "", "totalSku": 0});
 @override
 void initState() {
