@@ -1,0 +1,25 @@
+name: ddc_apps_v01
+description: DDC Stock Under 5 IC & QA - PSG
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.2.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  http: ^1.2.1
+  shared_preferences: ^2.2.3
+  mobile_scanner: ^5.1.1
+  image_picker: ^1.1.2
+  syncfusion_flutter_pdfviewer: ^26.1.38
+  intl: ^0.19.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.0
+
+flutter:
+  uses-material-design: true
