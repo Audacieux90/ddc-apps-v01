@@ -49,8 +49,20 @@ class WelcomeHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      decoration: BoxDecoration(
+        color: const Color(0xFF062467).withOpacity(0.70),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.35),
+            blurRadius: 6,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
       child: Row(
         children: [
           GestureDetector(
@@ -95,8 +107,20 @@ class TaskProgressHeader extends StatelessWidget {
     final double ratio = total > 0 ? (completed / total).clamp(0.0, 1.0) : 0.0;
     final int percent = (ratio * 100).round();
 
-    return Padding(
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+      decoration: BoxDecoration(
+        color: const Color(0xFF062467).withOpacity(0.70),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.35),
+            blurRadius: 6,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
       child: Row(
         children: [
           GestureDetector(
@@ -126,17 +150,31 @@ class TaskProgressHeader extends StatelessWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Expanded(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF29B6F6), fontSize: 20, fontWeight: FontWeight.bold))),
+                    Expanded(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF19B5FE), fontSize: 20, fontWeight: FontWeight.bold))),
                     Text("$percent %", style: const TextStyle(color: Color(0xFF00E676), fontSize: 20, fontWeight: FontWeight.bold)),
                   ],
                 ),
-                const SizedBox(height: 4),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(6),
-                  child: LinearProgressIndicator(value: ratio, minHeight: 7, backgroundColor: const Color(0xFF0D47A1), valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF00E676))),
+                const SizedBox(height: 5),
+                Container(
+                  height: 8,
+                  width: double.infinity,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF0277BD).withOpacity(0.75),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: FractionallySizedBox(
+                    alignment: Alignment.centerLeft,
+                    widthFactor: ratio,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF00E676),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                    ),
+                  ),
                 ),
-                const SizedBox(height: 3),
-                Align(alignment: Alignment.centerRight, child: Text("$completed / $total", style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold))),
+                const SizedBox(height: 4),
+                Align(alignment: Alignment.centerRight, child: Text("$completed / $total", style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.bold))),
               ],
             ),
           ),
@@ -210,30 +248,28 @@ class CustomGlassSidebar extends StatelessWidget {
                   final prefs = await SharedPreferences.getInstance();
                   await prefs.clear();
                   if (!context.mounted) return;
-                  Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (_) => const LoginScreen()), (_) => false);
-                },
-                child: const Text("Log Out", style: TextStyle(color: Colors.white, fontSize: 18)),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _navItem(String label, VoidCallback onTap) {
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 9),
-        child: Text(label, style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold)),
-      ),
-    );
-  }
-
-  Future<void> _openTask(BuildContext context, String type) async {
-    Navigator.pop(context);
-    await Navigator.push(context, MaterialPageRoute(builder: (_) => TaskListScreen(taskType: type)));
-    onRefreshParent();
-  }
+Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: () => const LoginScreen()), () => false);
+},
+child: const Text("Log Out", style: TextStyle(color: Colors.white, fontSize: 18)),
+),
+),
+],
+),
+),
+);
+}
+Widget _navItem(String label, VoidCallback onTap) {
+return InkWell(
+onTap: onTap,
+child: Padding(
+padding: const EdgeInsets.symmetric(vertical: 9),
+child: Text(label, style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold)),
+),
+);
+}
+Future openTask(BuildContext context, String type) async {
+Navigator.pop(context);
+await Navigator.push(context, MaterialPageRoute(builder: () => TaskListScreen(taskType: type)));
+onRefreshParent();
+}
 }
