@@ -248,7 +248,7 @@ class CustomGlassSidebar extends StatelessWidget {
                   final prefs = await SharedPreferences.getInstance();
                   await prefs.clear();
                   if (!context.mounted) return;
-Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: () => const LoginScreen()), () => false);
+Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (_) => const LoginScreen()), (_) => false);
 },
 child: const Text("Log Out", style: TextStyle(color: Colors.white, fontSize: 18)),
 ),
@@ -267,9 +267,9 @@ child: Text(label, style: const TextStyle(color: Colors.white, fontSize: 15, fon
 ),
 );
 }
-Future openTask(BuildContext context, String type) async {
+Future<void> _openTask((BuildContext context, String type) async {
 Navigator.pop(context);
-await Navigator.push(context, MaterialPageRoute(builder: () => TaskListScreen(taskType: type)));
+await Navigator.push(context, MaterialPageRoute(builder: (_) => TaskListScreen(taskType: type)));
 onRefreshParent();
 }
 }
