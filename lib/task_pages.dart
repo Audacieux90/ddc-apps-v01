@@ -130,8 +130,11 @@ class _TaskListScreenState extends State<TaskListScreen> {
                                           ),
                                         ),
                                       );
-                                      if (ok == true) _fetch();
-                                    },
+                                      if (ok == true) {
+                                        setState(() {
+                                          tasks[i]["isCompleted"] = true;
+                                        });
+                                      }
                                     child: Container(
                                       width: 66,
                                       alignment: Alignment.center,
@@ -247,7 +250,7 @@ class _StockOpnameEditScreenState extends State<StockOpnameEditScreen> {
   }
 
   Future<void> _takePhoto(bool isUnmatch) async {
-    final p = await ImagePicker().pickImage(source: ImageSource.camera, maxWidth: 1024, imageQuality: 85);
+    final p = await ImagePicker().pickImage(source: ImageSource.camera, maxWidth: 640, imageQuality: 65);
     if (p == null) return;
 
     if (mounted) {
@@ -294,7 +297,7 @@ class _StockOpnameEditScreenState extends State<StockOpnameEditScreen> {
       img.drawString(decoded, line2, font: font, x: startX + pad, y: startY + pad + lineH, color: white);
       img.drawString(decoded, line3, font: font, x: startX + pad, y: startY + pad + (lineH * 2), color: white);
 
-      finalBytes = Uint8List.fromList(img.encodeJpg(decoded, quality: 82));
+      finalBytes = Uint8List.fromList(img.encodeJpg(decoded, quality: 65));
     }
 
     final b64 = base64Encode(finalBytes);
