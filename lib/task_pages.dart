@@ -2,6 +2,10 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:intl/intl.dart';
+import 'package:image/image.dart' as img;
+import 'package:geolocator/geolocator.dart';
+import 'package:geocoding/geocoding.dart';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -206,19 +210,103 @@ class _StockOpnameEditScreenState extends State<StockOpnameEditScreen> {
     }
   }
 
+    Future<String> _getCurrentLocationText() async {
+    try {
+      bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      if (!serviceEnabled) return "Lokasi GPS Nonaktif";
+
+      LocationPermission permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+        if (permission == LocationPermission.denied) return "Izin Lokasi Ditolak";
+      }
+      if (permission == LocationPermission.deniedForever) {
+        return "Izin Lokasi Diblokir";
+      }
+
+      Position pos = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(accuracy: LocationAccuracy.medium, timeLimit: Duration(seconds: 6)),
+      );
+
+      List<Placemark> placemarks = await placemarkFromCoordinates(pos.latitude, pos.longitude);
+      if (placemarks.isNotEmpty) {
+        final p = placemarks.first;
+        final parts = <String?>[
+              p.street,
+              p.subLocality,
+              p.locality,
+              p.subAdministrativeArea,
+              ].where((e) => e != null && e.trim().isNotEmpty).toList();
+        if (parts.isNotEmpty) return parts.join(", ");
+      }
+      return "${pos.latitude.toStringAsFixed(5)}, ${pos.longitude.toStringAsFixed(5)}";
+    } catch (_) {
+      return "HUB PSG (Lokasi tidak terdeteksi)";
+    }
+  }
+
   Future<void> _takePhoto(bool isUnmatch) async {
-    final p = await ImagePicker().pickImage(source: ImageSource.camera, maxWidth: 800, imageQuality: 70);
-    if (p != null) {
-      final b = base64Encode(await p.readAsBytes());
-      setState(() {
-if (isUnmatch) {
-unmatchPhoto = b;
-} else {
-gapPhoto = b;
-}
-});
-}
-}
+    final p = await ImagePicker().pickImage(source: ImageSource.camera, maxWidth: 1024, imageQuality: 85);
+    if (p == null) return;
+
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Memproses timestamp & lokasi foto..."), duration: Duration(seconds: 2)),
+      );
+    }
+
+    final rawBytes = await p.readAsBytes();
+    final locationText = await _getCurrentLocationText();
+    final timeText = DateFormat('dd/MM/yyyy HH:mm:ss').format(DateTime.now());
+
+    final decoded = img.decodeImage(rawBytes);
+    Uint8List finalBytes = rawBytes;
+
+    if (decoded != null) {
+      final line1 = "DCC Apps - HUB PSG";
+      final line2 = timeText;
+      final line3 = locationText.length > 48 ? "${locationText.substring(0, 45)}..." : locationText;
+
+      final font = img.arial14;
+      const int charW = 8;
+      const int lineH = 18;
+      const int pad = 10;
+
+      final int maxChars = <int>[line1.length, line2.length, line3.length].reduce((a, b) => a > b ? a : b);
+      final int boxW = (maxChars * charW) + (pad * 2);
+      const int boxH = (lineH * 3) + (pad * 2);
+
+      final int startX = (decoded.width - boxW - 12).clamp(0, decoded.width - 1);
+      final int startY = (decoded.height - boxH - 12).clamp(0, decoded.height - 1);
+
+      img.fillRect(
+        decoded,
+        x1: startX,
+        y1: startY,
+        x2: decoded.width - 12,
+        y2: decoded.height - 12,
+        color: img.ColorRgba8(0, 0, 0, 165),
+      );
+
+      final white = img.ColorRgba8(255, 255, 255, 255);
+      img.drawString(decoded, line1, font: font, x: startX + pad, y: startY + pad, color: white);
+      img.drawString(decoded, line2, font: font, x: startX + pad, y: startY + pad + lineH, color: white);
+      img.drawString(decoded, line3, font: font, x: startX + pad, y: startY + pad + (lineH * 2), color: white);
+
+      finalBytes = Uint8List.fromList(img.encodeJpg(decoded, quality: 82));
+    }
+
+    final b64 = base64Encode(finalBytes);
+    setState(() {
+      if (isUnmatch) {
+        unmatchPhoto = b64;
+      } else {
+        gapPhoto = b64;
+      }
+    });
+  }
+
+  
 Future _submit() async {
 if (scannedSloc.isEmpty || scannedSku.isEmpty || _goodCtrl.text.trim().isEmpty) {
 _msg("Harap Scan SLOC, Scan SKU, dan isi kotak Good!");
