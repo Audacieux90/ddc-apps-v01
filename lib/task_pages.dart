@@ -130,6 +130,7 @@ class _TaskListScreenState extends State<TaskListScreen> {
                                           ),
                                         ),
                                       );
+                                    )
                                       if (ok == true) {
                                         setState(() {
                                           tasks[i]["isCompleted"] = true;
