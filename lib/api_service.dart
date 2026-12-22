@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 class ApiService {
-  static const String baseUrl = "https://script.google.com/s/AKfycbystjURw6ijFbmsTgFq99fFfc1qKD3kFj_O6v_6PtL733ozfUWW3OaqDWxtuiaLcxYLHw/exec";
+  static const String baseUrl = "https://script.google.com/macros/s/AKfycbystjURw6ijFbmsTgFq99fFfc1qKD3kFj_O6v_6PtL733ozfUWW3OaqDWxtuiaLcxYLHw/exec";
 
   static Future<Map<String, dynamic>> postRequest(Map<String, dynamic> body) async {
     try {
