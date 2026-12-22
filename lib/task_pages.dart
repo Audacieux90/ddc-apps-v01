@@ -130,12 +130,12 @@ class _TaskListScreenState extends State<TaskListScreen> {
                                           ),
                                         ),
                                       );
-                                    )
                                       if (ok == true) {
                                         setState(() {
                                           tasks[i]["isCompleted"] = true;
                                         });
                                       }
+                                    },
                                     child: Container(
                                       width: 66,
                                       alignment: Alignment.center,
@@ -145,8 +145,7 @@ class _TaskListScreenState extends State<TaskListScreen> {
                                       ),
                                       child: const Text("Edit", style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold)),
                                     ),
-                                  ),
-                                ],
+                                  ),                                ],
                               ),
                             ),
                           );
