@@ -448,7 +448,6 @@ rows: monthlyLines.map((l) => [
         ],
       ),
     );
-  }
 
 // 3. HALAMAN SETTING SESUAI MOCKUP
 class SettingScreen extends StatefulWidget {
