@@ -271,4 +271,5 @@ Future<void> _openTask(BuildContext context, String type) async {
   Navigator.pop(context);
   await Navigator.push(context, MaterialPageRoute(builder: (_) => TaskListScreen(taskType: type)));
   onRefreshParent();
+  }
 }
