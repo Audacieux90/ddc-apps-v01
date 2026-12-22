@@ -267,9 +267,8 @@ child: Text(label, style: const TextStyle(color: Colors.white, fontSize: 15, fon
 ),
 );
 }
-Future<void> _openTask((BuildContext context, String type) async {
-Navigator.pop(context);
-await Navigator.push(context, MaterialPageRoute(builder: (_) => TaskListScreen(taskType: type)));
-onRefreshParent();
-}
+Future<void> _openTask(BuildContext context, String type) async {
+  Navigator.pop(context);
+  await Navigator.push(context, MaterialPageRoute(builder: (_) => TaskListScreen(taskType: type)));
+  onRefreshParent();
 }
