@@ -225,8 +225,9 @@ class _StockOpnameEditScreenState extends State<StockOpnameEditScreen> {
       }
 
       Position pos = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(accuracy: LocationAccuracy.medium, timeLimit: Duration(seconds: 6)),
+        desiredAccuracy: LocationAccuracy.medium, timeLimit: const Duration(seconds: 6),
       );
+
 
       List<Placemark> placemarks = await placemarkFromCoordinates(pos.latitude, pos.longitude);
       if (placemarks.isNotEmpty) {
