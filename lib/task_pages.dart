@@ -576,169 +576,205 @@ child: Text(statusText, textAlign: TextAlign.center, style: TextStyle(color: sta
 );
 }
 }
-// 4. HALAMAN PRINT REPORT SESUAI MOCKUP
+// 4. HALAMAN PRINT REPORT SESUAI MOCKUP + DOWNLOAD PDF
 class PrintReportScreen extends StatefulWidget {
-const PrintReportScreen({super.key});
-@override
-State<PrintReportScreen> createState() => _PrintReportScreenState();
+  const PrintReportScreen({super.key});
+  @override
+  State<PrintReportScreen> createState() => _PrintReportScreenState();
 }
+
 class _PrintReportScreenState extends State<PrintReportScreen> {
-final _scaffoldKey = GlobalKey<ScaffoldState>();
-final PdfViewerController _pdfCtrl = PdfViewerController();
-String? selectedReport;
-Uint8List? pdfBytes;
-bool isLoading = false;
-int currentPage = 1;
-int totalPages = 1;
-double zoomLevel = 1.0;
-String staffId = "", name = "", department = "", photoUrl = "";
-@override
-void initState() {
-super.initState();
-_loadUser();
-}
-Future _loadUser() async {
-final prefs = await SharedPreferences.getInstance();
-setState(() {
-staffId = prefs.getString("staffId") ?? "";
-name = prefs.getString("name") ?? "";
-department = prefs.getString("department") ?? "";
-photoUrl = prefs.getString("photoUrl") ?? "";
-});
-}
-Future _loadPdf(String reportType) async {
-setState(() {
-selectedReport = reportType;
-isLoading = true;
-pdfBytes = null;
-});
-final res = await ApiService.postRequest({"action": "getReportPdf", "reportType": reportType, "staffId": staffId});
-if (mounted) {
-setState(() {
-isLoading = false;
-if (res["status"] == "success" && res["pdfBase64"] != null) {
-pdfBytes = base64Decode(res["pdfBase64"]);
-} else {
-ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(res["message"] ?? "Gagal memuat PDF")));
-}
-});
-}
-}
-@override
-Widget build(BuildContext context) {
-final bool active = pdfBytes != null;
-return Scaffold(
-key: _scaffoldKey,
-drawer: CustomGlassSidebar(name: name, department: department, staffId: staffId, photoUrl: photoUrl, onRefreshParent: _loadUser),
-body: AppBackground(
-child: Column(
-children: [
-WelcomeHeader(name: name, onMenuTap: () => _scaffoldKey.currentState?.openDrawer()),
-Expanded(
-child: Padding(
-padding: const EdgeInsets.fromLTRB(14, 4, 14, 20),
-child: GlassCard(
-padding: const EdgeInsets.all(10),
-child: Column(
-children: [
-Container(
-padding: const EdgeInsets.all(8),
-decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10)),
-child: Column(
-children: [
-Row(
-children: [
-const Expanded(child: Text("Select Type DCC Report", style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold))),
-Expanded(
-child: Container(
-height: 32,
-padding: const EdgeInsets.symmetric(horizontal: 8),
-decoration: BoxDecoration(color: const Color(0xFFECEFF1), borderRadius: BorderRadius.circular(6), border: Border.all(color: Colors.grey.shade400)),
-child: DropdownButtonHideUnderline(
-child: DropdownButton<String>(
-value: selectedReport,
-isExpanded: true,
-hint: const Text("", style: TextStyle(fontSize: 12)),
-items: ["DCC List Gang TA", "DCC IC", "DCC QA", "DCC Rokok", "DCC Khusus"]
-.map((e) => DropdownMenuItem(value: e, child: Text(e, style: const TextStyle(fontSize: 11.5))))
-.toList(),
-onChanged: (v) {
-if (v != null) _loadPdf(v);
-},
-),
-),
-),
-),
-],
-),
-const Divider(height: 12),
-Row(
-mainAxisAlignment: MainAxisAlignment.spaceBetween,
-children: [
-const Row(
-children: [
-Icon(Icons.description_outlined, color: Colors.blue, size: 18),
-SizedBox(width: 6),
-Text("Dokumen", style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-],
-),
-OutlinedButton.icon(
-style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2), minimumSize: const Size(0, 28)),
-icon: const Icon(Icons.fullscreen, size: 16),
-label: const Text("Lihat detail", style: TextStyle(fontSize: 11)),
-onPressed: active
-? () => Navigator.push(context, MaterialPageRoute(builder: (_) => Scaffold(appBar: AppBar(title: Text(selectedReport ?? "Detail PDF")), body: SfPdfViewer.memory(pdfBytes!))))
-: null,
-),
-],
-),
-const SizedBox(height: 4),
-Row(
-children: [
-Text("Hal.  $currentPage / $totalPages", style: const TextStyle(fontSize: 12)),
-const SizedBox(width: 12),
-IconButton(
-icon: const Icon(Icons.remove, size: 18),
-onPressed: active ? () => setState(() { zoomLevel = (zoomLevel - 0.25).clamp(0.5, 3.0); _pdfCtrl.zoomLevel = zoomLevel; }) : null,
-),
-Text("${(zoomLevel * 100).round()}%", style: const TextStyle(fontSize: 12)),
-IconButton(
-icon: const Icon(Icons.add, size: 18),
-onPressed: active ? () => setState(() { zoomLevel = (zoomLevel + 0.25).clamp(0.5, 3.0); _pdfCtrl.zoomLevel = zoomLevel; }) : null,
-),
-IconButton(
-icon: const Icon(Icons.fit_screen, color: Colors.blue, size: 20),
-onPressed: active ? () => setState(() { zoomLevel = 1.0; _pdfCtrl.zoomLevel = 1.0; }) : null,
-),
-],
-),
-],
-),
-),
-const SizedBox(height: 8),
-Expanded(
-child: Container(
-color: Colors.grey.shade300,
-child: isLoading
-? const Center(child: CircularProgressIndicator())
-: pdfBytes != null
-? SfPdfViewer.memory(
-pdfBytes!,
-controller: _pdfCtrl,
-onDocumentLoaded: (d) => setState(() => totalPages = d.document.pages.count),
-onPageChanged: (p) => setState(() => currentPage = p.newPageNumber),
-)
-: const Center(child: Text("Pilih Type DCC Report di atas untuk memuat dokumen", style: TextStyle(fontSize: 12, color: Colors.black54))),
-),
-),
-],
-),
-),
-),
-),
-],
-),
-),
-);
-}
+  final _scaffoldKey = GlobalKey<ScaffoldState>();
+  final PdfViewerController _pdfCtrl = PdfViewerController();
+  String? selectedReport;
+  Uint8List? pdfBytes;
+  bool isLoading = false;
+  int currentPage = 1;
+  int totalPages = 1;
+  double zoomLevel = 1.0;
+  String staffId = "", name = "", department = "", photoUrl = "";
+
+  @override
+  void initState() {
+    super.initState();
+    _loadUser();
+  }
+
+  Future<void> _loadUser() async {
+    final prefs = await SharedPreferences.getInstance();
+    setState(() {
+      staffId = prefs.getString("staffId") ?? "";
+      name = prefs.getString("name") ?? "";
+      department = prefs.getString("department") ?? "";
+      photoUrl = prefs.getString("photoUrl") ?? "";
+    });
+  }
+
+  Future<void> _loadPdf(String reportType) async {
+    setState(() {
+      selectedReport = reportType;
+      isLoading = true;
+      pdfBytes = null;
+    });
+    final res = await ApiService.postRequest({"action": "getReportPdf", "reportType": reportType, "staffId": staffId});
+    if (mounted) {
+      setState(() {
+        isLoading = false;
+        if (res["status"] == "success" && res["pdfBase64"] != null) {
+          pdfBytes = base64Decode(res["pdfBase64"]);
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(res["message"] ?? "Gagal memuat PDF")));
+        }
+      });
+    }
+  }
+
+  Future<void> _downloadOrSharePdf() async {
+    if (pdfBytes == null) return;
+    try {
+      final dir = await getTemporaryDirectory();
+      final cleanName = (selectedReport ?? "Report_DCC").replaceAll(" ", "_");
+      final file = File("${dir.path}/${cleanName}_$staffId.pdf");
+      await file.writeAsBytes(pdfBytes!);
+      await Share.shareXFiles([XFile(file.path)], text: "Report $selectedReport");
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Gagal mengunduh PDF: $e")));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bool active = pdfBytes != null;
+
+    return Scaffold(
+      key: _scaffoldKey,
+      drawer: CustomGlassSidebar(name: name, department: department, staffId: staffId, photoUrl: photoUrl, onRefreshParent: _loadUser),
+      body: AppBackground(
+        child: Column(
+          children: [
+            WelcomeHeader(name: name, onMenuTap: () => _scaffoldKey.currentState?.openDrawer()),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(14, 4, 14, 20),
+                child: GlassCard(
+                  padding: const EdgeInsets.all(10),
+                  child: Column(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10)),
+                        child: Column(
+                          children: [
+                            Row(
+                              children: [
+                                const Expanded(child: Text("Select Type DCC Report", style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold))),
+                                Expanded(
+                                  child: Container(
+                                    height: 32,
+                                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                                    decoration: BoxDecoration(color: const Color(0xFFECEFF1), borderRadius: BorderRadius.circular(6), border: Border.all(color: Colors.grey.shade400)),
+                                    child: DropdownButtonHideUnderline(
+                                      child: DropdownButton<String>(
+                                        value: selectedReport,
+                                        isExpanded: true,
+                                        hint: const Text("", style: TextStyle(fontSize: 12)),
+                                        items: ["DCC List Gang TA", "DCC IC", "DCC QA", "DCC Rokok", "DCC Khusus"]
+                                            .map((e) => DropdownMenuItem(value: e, child: Text(e, style: const TextStyle(fontSize: 11.5))))
+                                            .toList(),
+                                        onChanged: (v) {
+                                          if (v != null) _loadPdf(v);
+                                        },
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const Divider(height: 12),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                const Row(
+                                  children: [
+                                    Icon(Icons.description_outlined, color: Colors.blue, size: 18),
+                                    SizedBox(width: 6),
+                                    Text("Dokumen", style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                                  ],
+                                ),
+                                Row(
+                                  children: [
+                                    ElevatedButton.icon(
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: const Color(0xFF1DB954),
+                                        foregroundColor: Colors.white,
+                                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                        minimumSize: const Size(0, 28),
+                                      ),
+                                      icon: const Icon(Icons.download, size: 15),
+                                      label: const Text("Download", style: TextStyle(fontSize: 11)),
+                                      onPressed: active ? _downloadOrSharePdf : null,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    OutlinedButton.icon(
+                                      style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2), minimumSize: const Size(0, 28)),
+                                      icon: const Icon(Icons.fullscreen, size: 15),
+                                      label: const Text("Detail", style: TextStyle(fontSize: 11)),
+                                      onPressed: active
+                                          ? () => Navigator.push(context, MaterialPageRoute(builder: (_) => Scaffold(appBar: AppBar(title: Text(selectedReport ?? "Detail PDF")), body: SfPdfViewer.memory(pdfBytes!))))
+                                          : null,
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 4),
+                            Row(
+                              children: [
+                                Text("Hal.  $currentPage / $totalPages", style: const TextStyle(fontSize: 12)),
+                                const SizedBox(width: 12),
+                                IconButton(
+                                  icon: const Icon(Icons.remove, size: 18),
+                                  onPressed: active ? () => setState(() { zoomLevel = (zoomLevel - 0.25).clamp(0.5, 3.0); _pdfCtrl.zoomLevel = zoomLevel; }) : null,
+                                ),
+                                Text("${(zoomLevel * 100).round()}%", style: const TextStyle(fontSize: 12)),
+                                IconButton(
+                                  icon: const Icon(Icons.add, size: 18),
+                                  onPressed: active ? () => setState(() { zoomLevel = (zoomLevel + 0.25).clamp(0.5, 3.0); _pdfCtrl.zoomLevel = zoomLevel; }) : null,
+                                ),
+                                IconButton(
+                                  icon: const Icon(Icons.fit_screen, color: Colors.blue, size: 20),
+                                  onPressed: active ? () => setState(() { zoomLevel = 1.0; _pdfCtrl.zoomLevel = 1.0; }) : null,
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Expanded(
+                        child: Container(
+                          color: Colors.grey.shade300,
+                          child: isLoading
+                              ? const Center(child: CircularProgressIndicator())
+                              : pdfBytes != null
+                                  ? SfPdfViewer.memory(
+                                      pdfBytes!,
+                                      controller: _pdfCtrl,
+                                      onDocumentLoaded: (d) => setState(() => totalPages = d.document.pages.count),
+                                      onPageChanged: (p) => setState(() => currentPage = p.newPageNumber),
+                                    )
+                                  : const Center(child: Text("Pilih Type DCC Report di atas untuk memuat dokumen", style: TextStyle(fontSize: 12, color: Colors.black54))),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
