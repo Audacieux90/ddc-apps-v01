@@ -386,55 +386,70 @@ rows: monthlyLines.map((l) => [
 ),
 );
 }
-Widget _styledGridTable({required List<String> headers, required List<int> flexes, required List<List<String>> rows, int? leftAlignCol}) {
-return Container(
-decoration: BoxDecoration(border: Border.all(color: Colors.white, width: 1)),
-child: Column(
-children: [
-Container(
-color: const Color(0xFF145E82),
-child: Row(
-children: List.generate(headers.length, (i) => Expanded(
-flex: flexes[i],
-child: Container(
-padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 3),
-decoration: BoxDecoration(border: Border(right: i < headers.length - 1 ? const BorderSide(color: Colors.white, width: 1) : BorderSide.none)),
-child: Text(headers[i], textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.bold)),
-),
-)),
-),
-),
-...List.generate(rows.length, (rIdx) {
-final row = rows[rIdx];
-final isTotalRow = row.length > 1 && row[1].toLowerCase() == "total";
-return Container(
-color: isTotalRow ? const Color(0xFFECEFF1) : (rIdx % 2 == 0 ? const Color(0xFFCFD8DC) : const Color(0xFFE0E5E8)),
-child: Row(
-children: List.generate(row.length, (cIdx) => Expanded(
-flex: flexes[cIdx],
-child: Container(
-padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
-decoration: BoxDecoration(
-border: Border(
-top: const BorderSide(color: Colors.white, width: 1),
-right: cIdx < row.length - 1 ? const BorderSide(color: Colors.white, width: 1) : BorderSide.none,
-),
-),
-child: Text(
-row[cIdx],
-textAlign: (leftAlignCol == cIdx && !isTotalRow) ? TextAlign.left : TextAlign.center,
-style: TextStyle(fontSize: 11, fontWeight: isTotalRow ? FontWeight.bold : FontWeight.normal, color: Colors.black87),
-),
-),
-)),
-),
-);
-}),
-],
-),
-);
-}
-}
+  Widget _styledGridTable({required List<String> headers, required List<int> flexes, required List<List<String>> rows, int? leftAlignCol}) {
+    return Container(
+      decoration: BoxDecoration(border: Border.all(color: Colors.white, width: 1)),
+      child: Column(
+        children: [
+          Container(
+            height: 28,
+            color: const Color(0xFF145E82),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: List.generate(headers.length, (i) => Expanded(
+                flex: flexes[i],
+                child: Container(
+                  alignment: Alignment.center,
+                  padding: const EdgeInsets.symmetric(horizontal: 2),
+                  decoration: BoxDecoration(border: Border(right: i < headers.length - 1 ? const BorderSide(color: Colors.white, width: 1) : BorderSide.none)),
+                  child: Text(
+                    headers[i],
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: Colors.white, fontSize: 9.5, fontWeight: FontWeight.bold),
+                  ),
+                ),
+              )),
+            ),
+          ),
+          ...List.generate(rows.length, (rIdx) {
+            final row = rows[rIdx];
+            final isTotalRow = row.length > 1 && row[1].toLowerCase() == "total";
+            return Container(
+              height: 26,
+              decoration: BoxDecoration(
+                color: isTotalRow ? const Color(0xFFECEFF1) : (rIdx % 2 == 0 ? const Color(0xFFCFD8DC) : const Color(0xFFE0E5E8)),
+                border: const Border(top: BorderSide(color: Colors.white, width: 1)),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: List.generate(row.length, (cIdx) => Expanded(
+                  flex: flexes[cIdx],
+                  child: Container(
+                    alignment: (leftAlignCol == cIdx && !isTotalRow) ? Alignment.centerLeft : Alignment.center,
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    decoration: BoxDecoration(
+                      border: Border(
+                        right: cIdx < row.length - 1 ? const BorderSide(color: Colors.white, width: 1) : BorderSide.none,
+                      ),
+                    ),
+                    child: Text(
+                      row[cIdx],
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 9.5, fontWeight: isTotalRow ? FontWeight.bold : FontWeight.normal, color: Colors.black87),
+                    ),
+                  ),
+                )),
+              ),
+            );
+          }),
+        ],
+      ),
+    );
+  }
+
 // 3. HALAMAN SETTING SESUAI MOCKUP
 class SettingScreen extends StatefulWidget {
 const SettingScreen({super.key});
