@@ -195,25 +195,26 @@ class _StockOpnameEditScreenState extends State<StockOpnameEditScreen> {
   // Sesuai rumus di dokumen Word: (Good + Bad) - Available = Gap
   int get gap => (goodQty + badQty) - sysAvail;
 
-  String get slocAccuracy {
-    if (scannedSloc.isEmpty && scannedSku.isEmpty) return "";
-    final rackOk = scannedSloc.trim().toLowerCase() == widget.item["rackName"].toString().trim().toLowerCase();
-    final skuOk = scannedSku.isEmpty || scannedSku.trim().toLowerCase() == widget.item["skuNumber"].toString().trim().toLowerCase();
-    return (rackOk && skuOk) ? "Match" : "Unmatch";
-  }
+String get slocAccuracy {
+  if (scannedSloc.isEmpty && scannedSku.isEmpty) return "";
+  final rackOk = scannedSloc.trim().toLowerCase() == widget.item["rackName"].toString().trim().toLowerCase();
+  final cleanScannedSku = scannedSku.split(';').first.trim().toLowerCase();
+  final skuOk = cleanScannedSku.isEmpty || cleanScannedSku == widget.item["skuNumber"].toString().trim().toLowerCase();
+  return (rackOk && skuOk) ? "Match" : "Unmatch";
+}
 
-  Future<void> _openScanner(bool isSloc) async {
-    final res = await Navigator.push<String>(context, MaterialPageRoute(builder: (_) => CustomBarcodeScannerScreen(title: isSloc ? "Scan SLOC" : "Scan SKU")));
-    if (res != null && res.isNotEmpty) {
-      setState(() {
-        if (isSloc) {
-          _slocCtrl.text = res.trim();
-        } else {
-          _skuCtrl.text = res.trim();
-        }
-      });
-    }
+Future<void> _openScanner(bool isSloc) async {
+  final res = await Navigator.push<String>(context, MaterialPageRoute(builder: (_) => CustomBarcodeScannerScreen(title: isSloc ? "Scan SLOC" : "Scan SKU")));
+  if (res != null && res.isNotEmpty) {
+    setState(() {
+      if (isSloc) {
+        _slocCtrl.text = res.trim();
+      } else {
+        _skuCtrl.text = res.split(';').first.trim();
+      }
+    });
   }
+}
 
     Future<String> _getCurrentLocationText() async {
     try {
