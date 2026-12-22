@@ -174,8 +174,10 @@ class StockOpnameEditScreen extends StatefulWidget {
 }
 
 class _StockOpnameEditScreenState extends State<StockOpnameEditScreen> {
-  String scannedSloc = "";
-  String scannedSku = "";
+  final _slocCtrl = TextEditingController();
+  final _skuCtrl = TextEditingController();
+  String get scannedSloc => _slocCtrl.text;
+  String get scannedSku => _skuCtrl.text;
   final _goodCtrl = TextEditingController();
   final _badCtrl = TextEditingController(text: "0");
   final _reasonUnmatchCtrl = TextEditingController();
@@ -205,9 +207,9 @@ class _StockOpnameEditScreenState extends State<StockOpnameEditScreen> {
     if (res != null && res.isNotEmpty) {
       setState(() {
         if (isSloc) {
-          scannedSloc = res.trim();
+          _slocCtrl.text = res.trim();
         } else {
-          scannedSku = res.trim();
+          _skuCtrl.text = res.trim();
         }
       });
     }
@@ -380,9 +382,9 @@ padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
 child: Column(
 crossAxisAlignment: CrossAxisAlignment.start,
 children: [
-_scanInputBox(scannedSloc.isEmpty ? "Scan SLOC" : scannedSloc, scannedSloc.isNotEmpty, () => _openScanner(true)),
+_scanInputBox(_slocCtrl, "Scan SLOC", () => _openScanner(true)),
 const SizedBox(height: 10),
-_scanInputBox(scannedSku.isEmpty ? "Scan SKU" : scannedSku, scannedSku.isNotEmpty, () => _openScanner(false)),
+_scanInputBox(_skuCtrl, "Scan SKU", () => _openScanner(false)),
 const SizedBox(height: 8),
 Row(
 children: [
@@ -485,27 +487,39 @@ child: isSubmitting
 ),
 );
 }
-Widget _scanInputBox(String text, bool hasValue, VoidCallback onTap) {
-return GestureDetector(
-onTap: onTap,
-child: Container(
-height: 46,
-padding: const EdgeInsets.symmetric(horizontal: 14),
-decoration: BoxDecoration(
-color: Colors.white.withOpacity(0.35),
-borderRadius: BorderRadius.circular(10),
-border: Border.all(color: Colors.white, width: 2),
-),
-child: Row(
-mainAxisAlignment: MainAxisAlignment.spaceBetween,
-children: [
-Text(text, style: TextStyle(color: Colors.white, fontSize: 17, fontStyle: FontStyle.italic, fontWeight: hasValue ? FontWeight.bold : FontWeight.normal)),
-const Icon(Icons.qr_code_scanner, color: Colors.white, size: 30),
-],
-),
-),
-);
+Widget _scanInputBox(TextEditingController ctrl, String hint, VoidCallback onScanTap) {
+  return Container(
+    height: 46,
+    padding: const EdgeInsets.only(left: 14, right: 6),
+    decoration: BoxDecoration(
+      color: Colors.white.withOpacity(0.35),
+      borderRadius: BorderRadius.circular(10),
+      border: Border.all(color: Colors.white, width: 2),
+    ),
+    child: Row(
+      children: [
+        Expanded(
+          child: TextField(
+            controller: ctrl,
+            style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.bold),
+            decoration: InputDecoration(
+              hintText: hint,
+              hintStyle: const TextStyle(color: Colors.white, fontSize: 17, fontStyle: FontStyle.italic, fontWeight: FontWeight.normal),
+              border: InputBorder.none,
+              contentPadding: EdgeInsets.zero,
+            ),
+            onChanged: (_) => setState(() {}),
+          ),
+        ),
+        IconButton(
+          icon: const Icon(Icons.qr_code_scanner, color: Colors.white, size: 30),
+          onPressed: onScanTap,
+        ),
+      ],
+    ),
+  );
 }
+
 Widget _detailRow(String label, String val) {
 return Padding(
 padding: const EdgeInsets.symmetric(vertical: 2),
