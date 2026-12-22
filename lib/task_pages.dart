@@ -1,3 +1,6 @@
+import 'dart:io';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
@@ -576,6 +579,7 @@ child: Text(statusText, textAlign: TextAlign.center, style: TextStyle(color: sta
 );
 }
 }
+
 // 4. HALAMAN PRINT REPORT SESUAI MOCKUP + DOWNLOAD PDF
 class PrintReportScreen extends StatefulWidget {
   const PrintReportScreen({super.key});
