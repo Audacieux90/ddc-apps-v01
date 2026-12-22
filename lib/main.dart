@@ -442,19 +442,20 @@ rows: monthlyLines.map((l) => [
                     ),
                   ),
                 )),
-              ),
-            );
-          }),
-        ],
-      ),
-    );
+              }),
+            ],
+          ),
+        );
+      }
+    }
 
 // 3. HALAMAN SETTING SESUAI MOCKUP
 class SettingScreen extends StatefulWidget {
-const SettingScreen({super.key});
-@override
-State<SettingScreen> createState() => _SettingScreenState();
+  const SettingScreen({super.key});
+  @override
+  State<SettingScreen> createState() => _SettingScreenState();
 }
+
 class _SettingScreenState extends State<SettingScreen> {
 final _scaffoldKey = GlobalKey<ScaffoldState>();
 final _nameCtrl = TextEditingController();
