@@ -1,0 +1,97 @@
+name: Deploy DDC Web App (iPhone / Browser)
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Kode
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.22.0'
+          channel: 'stable'
+
+      - name: Generate Web Project & Konfigurasi PWA iOS
+        run: |
+          flutter create . --platforms=web --project-name ddc_apps_v01
+
+          mkdir -p web/icons
+          cp logo.png web/icons/Icon-192.png
+          cp logo.png web/icons/Icon-512.png
+          cp logo.png web/icons/Icon-maskable-192.png
+          cp logo.png web/icons/Icon-maskable-512.png
+          cp logo.png web/apple-touch-icon.png
+
+          python3 -c '
+          import json
+          with open("web/manifest.json", "r") as f:
+              m = json.load(f)
+          m["name"] = "DDC Apps V.01"
+          m["short_name"] = "DDC Apps"
+          m["display"] = "standalone"
+          m["orientation"] = "portrait-primary"
+          m["theme_color"] = "#0288D1"
+          m["background_color"] = "#0D47A1"
+          with open("web/manifest.json", "w") as f:
+              json.dump(m, f, indent=2)
+          '
+
+          python3 -c '
+          import re
+          with open("web/index.html", "r") as f:
+              html = f.read()
+          html = re.sub(r"<meta\s+name=\"viewport\"[^>]*>", "", html)
+          inject = """
+            <meta name="mobile-web-app-capable" content="yes">
+            <meta name="apple-mobile-web-app-capable" content="yes">
+            <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+            <meta name="apple-mobile-web-app-title" content="DDC Apps">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+            <link rel="apple-touch-icon" href="apple-touch-icon.png">
+            <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.11.338/pdf.min.js"></script>
+            <script type="text/javascript">
+              pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.11.338/pdf.worker.min.js";
+            </script>
+          </head>"""
+          if "pdf.min.js" not in html:
+              html = html.replace("</head>", inject, 1)
+          with open("web/index.html", "w") as f:
+              f.write(html)
+          '
+
+      - name: Get Dependencies & Build Flutter Web
+        run: |
+          flutter pub get
+          flutter build web --release --base-href "/ddc-apps-v01/" --web-renderer html
+
+      - name: Upload Artifact GitHub Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
