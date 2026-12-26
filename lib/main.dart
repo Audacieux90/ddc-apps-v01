@@ -476,7 +476,7 @@ class _SettingScreenState extends State<SettingScreen> {
     "TRANSIT", "PALLET", "NH", "CF", "CC", "RP", "RF", "RB", "HD", "BADSTOCK"
   ];
   final List<String> underOptions = ["", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "ALL"];
-  List> lineRows = List.generate(5, (_) => {"line": "", "under": "", "totalSku": 0});
+  List<dynamic> lineRows = List.generate(5, (_) => {"line": "", "under": "", "totalSku": 0});
 
   @override
   void initState() {
@@ -496,7 +496,7 @@ class _SettingScreenState extends State<SettingScreen> {
       setState(() {
         isLoadingLines = false;
         if (res["status"] == "success" && res["rows"] != null) {
-          final fetched = List>.from(res["rows"]);
+          final fetched = List.from(res["rows"]);
           for (int i = 0; i < 5 && i < fetched.length; i++) {
             lineRows[i] = fetched[i];
           }
@@ -564,7 +564,7 @@ class _SettingScreenState extends State<SettingScreen> {
     setState(() => isSavingLines = false);
     if (res["status"] == "success") {
       setState(() {
-        final fetched = List>.from(res["rows"]);
+        final fetched = List.from(res["rows"]);
         for (int i = 0; i < 5 && i < fetched.length; i++) {
           lineRows[i] = fetched[i];
         }
