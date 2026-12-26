@@ -1,5 +1,7 @@
 import 'dart:convert';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:image/image.dart' as img;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:image_picker/image_picker.dart';
 import 'api_service.dart';
@@ -259,133 +261,137 @@ class _DashboardScreenState extends State<DashboardScreen> {
   String staffId = "", name = "", department = "", photoUrl = "";
   bool isLoading = true;
   Map<String, dynamic> staffSummary = {};
-List<dynamic> dailyTasks = [];
-List<dynamic> monthlyLines = [];
-@override
-void initState() {
-super.initState();
-_load();
-}
-Future _load() async {
-setState(() => isLoading = true);
-final prefs = await SharedPreferences.getInstance();
-staffId = prefs.getString("staffId") ?? "";
-name = prefs.getString("name") ?? "";
-department = prefs.getString("department") ?? "";
-photoUrl = prefs.getString("photoUrl") ?? "";
-final res = await ApiService.postRequest({"action": "getDashboard", "staffId": staffId});
-if (mounted) {
-setState(() {
-isLoading = false;
-if (res["status"] == "success") {
-staffSummary = res["staffSummary"] ?? {};
-dailyTasks = res["dailyTasks"] ?? [];
-monthlyLines = res["monthlyLines"] ?? [];
-}
-});
-}
-}
-@override
-Widget build(BuildContext context) {
-return Scaffold(
-key: _scaffoldKey,
-drawer: CustomGlassSidebar(name: name, department: department, staffId: staffId, photoUrl: photoUrl, onRefreshParent: _load),
-body: AppBackground(
-child: Column(
-children: [
-WelcomeHeader(name: name, onMenuTap: () => _scaffoldKey.currentState?.openDrawer()),
-Expanded(
-child: RefreshIndicator(
-onRefresh: _load,
-child: isLoading
-? const Center(child: CircularProgressIndicator(color: Colors.white))
-: ListView(
-padding: const EdgeInsets.fromLTRB(14, 4, 14, 24),
-children: [
-// CARD 1: TOTAL SKU COUNTED BY STAFF
-GlassCard(
-child: Column(
-children: [
-Row(
-mainAxisAlignment: MainAxisAlignment.spaceBetween,
-children: [
-const Text("Total SKU Counted by Staff :", style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: Colors.black)),
-Text("${staffSummary['total'] ?? 0} SKU", style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: Colors.black)),
-],
-),
-const SizedBox(height: 8),
-_styledGridTable(
-headers: const ["List Gang TA", "DCC IC", "DCC QA", "DCC Rokok", "DCC Khusus"],
-flexes: const [1, 1, 1, 1, 1],
-rows: [
-[
-"${staffSummary['gangTa'] ?? 0}",
-"${staffSummary['dccIc'] ?? 0}",
-"${staffSummary['dccQa'] ?? 0}",
-"${staffSummary['dccRokok'] ?? 0}",
-"${staffSummary['dccKhusus'] ?? 0}",
-]
-],
-),
-],
-),
-),
-const SizedBox(height: 12),
-// CARD 2: DAILY MONITORING TASK
-GlassCard(
-child: Column(
-crossAxisAlignment: CrossAxisAlignment.start,
-children: [
-const Text("Daily Monitoring Task :", style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.black)),
-const SizedBox(height: 6),
-_styledGridTable(
-headers: const ["No.", "Task", "Total SKU", "Completed", "%"],
-flexes: const [1, 1, 1, 1, 1],
-leftAlignCol: 1,
-rows: dailyTasks.map((t) => [
-"${t['no']}",
-"${t['task']}",
-"${t['totalSku']}",
-"${t['completed']}",
-"${t['percent']}",
-]).toList(),
-),
-const SizedBox(height: 6),
-const Text("Silahkan pilih salah satu Task di Sidebar untuk menyelesaikan List Task di atas.", style: TextStyle(fontSize: 10.5, fontStyle: FontStyle.italic)),
-],
-),
-),
-const SizedBox(height: 12),
-// CARD 3: MONTHLY MONITORING SKU BY LINE
-GlassCard(
-child: Column(
-crossAxisAlignment: CrossAxisAlignment.start,
-children: [
-const Text("Monthly Monitoring SKU By Line :", style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.black)),
-const SizedBox(height: 6),
-_styledGridTable(
-headers: const ["No.", "Line", "Total SKU", "Counted", "%"],
-flexes: const [1, 1, 1, 1, 1],
-rows: monthlyLines.map((l) => [
-"${l['no']}",
-"${l['line']}",
-"${l['totalSku']}",
-"${l['counted']}",
-"${l['percent']}",
-]).toList(),
-),
-],
-),
-),
-],
-),
-),
-),
-],
-),
-),
-);
-}
+  List<dynamic> dailyTasks = [];
+  List<dynamic> monthlyLines = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future _load() async {
+    setState(() => isLoading = true);
+    final prefs = await SharedPreferences.getInstance();
+    staffId = prefs.getString("staffId") ?? "";
+    name = prefs.getString("name") ?? "";
+    department = prefs.getString("department") ?? "";
+    photoUrl = prefs.getString("photoUrl") ?? "";
+    final res = await ApiService.postRequest({"action": "getDashboard", "staffId": staffId});
+    if (mounted) {
+      setState(() {
+        isLoading = false;
+        if (res["status"] == "success") {
+          staffSummary = res["staffSummary"] ?? {};
+          dailyTasks = res["dailyTasks"] ?? [];
+          monthlyLines = res["monthlyLines"] ?? [];
+        }
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      key: _scaffoldKey,
+      drawer: CustomGlassSidebar(name: name, department: department, staffId: staffId, photoUrl: photoUrl, onRefreshParent: _load),
+      body: AppBackground(
+        child: Column(
+          children: [
+            WelcomeHeader(name: name, onMenuTap: () => _scaffoldKey.currentState?.openDrawer()),
+            Expanded(
+              child: RefreshIndicator(
+                onRefresh: _load,
+                child: isLoading
+                    ? const Center(child: CircularProgressIndicator(color: Colors.white))
+                    : ListView(
+                        padding: const EdgeInsets.fromLTRB(14, 4, 14, 24),
+                        children: [
+                          // CARD 1: TOTAL SKU COUNTED BY STAFF
+                          GlassCard(
+                            child: Column(
+                              children: [
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    const Text("Total SKU Counted by Staff :", style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: Colors.black)),
+                                    Text("${staffSummary['total'] ?? 0} SKU", style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: Colors.black)),
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                                _styledGridTable(
+                                  headers: const ["List Gang TA", "DCC IC", "DCC QA", "DCC Rokok", "DCC Khusus"],
+                                  flexes: const [1, 1, 1, 1, 1],
+                                  rows: [
+                                    [
+                                      "${staffSummary['gangTa'] ?? 0}",
+                                      "${staffSummary['dccIc'] ?? 0}",
+                                      "${staffSummary['dccQa'] ?? 0}",
+                                      "${staffSummary['dccRokok'] ?? 0}",
+                                      "${staffSummary['dccKhusus'] ?? 0}",
+                                    ]
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          // CARD 2: DAILY MONITORING TASK
+                          GlassCard(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text("Daily Monitoring Task :", style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.black)),
+                                const SizedBox(height: 6),
+                                _styledGridTable(
+                                  headers: const ["No.", "Task", "Total SKU", "Completed", "%"],
+                                  flexes: const [1, 1, 1, 1, 1],
+                                  leftAlignCol: 1,
+                                  rows: dailyTasks.map((t) => [
+                                    "${t['no']}",
+                                    "${t['task']}",
+                                    "${t['totalSku']}",
+                                    "${t['completed']}",
+                                    "${t['percent']}",
+                                  ]).toList(),
+                                ),
+                                const SizedBox(height: 6),
+                                const Text("Silahkan pilih salah satu Task di Sidebar untuk menyelesaikan List Task di atas.", style: TextStyle(fontSize: 10.5, fontStyle: FontStyle.italic)),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          // CARD 3: MONTHLY MONITORING SKU BY LINE
+                          GlassCard(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text("Monthly Monitoring SKU By Line :", style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.black)),
+                                const SizedBox(height: 6),
+                                _styledGridTable(
+                                  headers: const ["No.", "Line", "Total SKU", "Counted", "%"],
+                                  flexes: const [1, 1, 1, 1, 1],
+                                  rows: monthlyLines.map((l) => [
+                                    "${l['no']}",
+                                    "${l['line']}",
+                                    "${l['totalSku']}",
+                                    "${l['counted']}",
+                                    "${l['percent']}",
+                                  ]).toList(),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _styledGridTable({required List<String> headers, required List<int> flexes, required List<List<String>> rows, int? leftAlignCol}) {
     return Container(
       decoration: BoxDecoration(border: Border.all(color: Colors.white, width: 1)),
@@ -450,6 +456,7 @@ rows: monthlyLines.map((l) => [
     );
   }
 }
+
 // 3. HALAMAN SETTING SESUAI MOCKUP
 class SettingScreen extends StatefulWidget {
   const SettingScreen({super.key});
@@ -458,356 +465,376 @@ class SettingScreen extends StatefulWidget {
 }
 
 class _SettingScreenState extends State<SettingScreen> {
-final _scaffoldKey = GlobalKey<ScaffoldState>();
-final _nameCtrl = TextEditingController();
-final _photoFileCtrl = TextEditingController();
-String staffId = "", name = "", department = "", photoUrl = "";
-String? _newPhotoBase64;
-bool isSavingProfile = false, isLoadingLines = true, isSavingLines = false;
-final List<String> lineOptions = [
-"", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O",
-"TRANSIT", "PALLET", "NH", "CF", "CC", "RP", "RF", "RB", "HD", "BADSTOCK"
-];
-final List<String> underOptions = ["", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "ALL"];
-List<Map<String, dynamic>> lineRows = List.generate(5, (_) => {"line": "", "under": "", "totalSku": 0});
-@override
-void initState() {
-super.initState();
-_initSetting();
-}
-Future _initSetting() async {
-final prefs = await SharedPreferences.getInstance();
-staffId = prefs.getString("staffId") ?? "";
-name = prefs.getString("name") ?? "";
-department = prefs.getString("department") ?? "";
-photoUrl = prefs.getString("photoUrl") ?? "";
-_nameCtrl.text = name;
-final res = await ApiService.postRequest({"action": "getLineSetting", "department": department});
-if (mounted) {
-setState(() {
-isLoadingLines = false;
-if (res["status"] == "success" && res["rows"] != null) {
-final fetched = List<Map<String, dynamic>>.from(res["rows"]);
-for (int i = 0; i < 5 && i < fetched.length; i++) {
-lineRows[i] = fetched[i];
-}
-}
-});
-}
-}
-Future _pickPhoto() async {
-final picked = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 600, imageQuality: 70);
-if (picked != null) {
-final bytes = await picked.readAsBytes();
-if (bytes.lengthInBytes > 512000) {
-if (!mounted) return;
-ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Maximal file Upload 500 kb!")));
-return;
-}
-setState(() {
-_newPhotoBase64 = base64Encode(bytes);
-_photoFileCtrl.text = picked.name;
-});
-}
-}
-Future _saveAccount() async {
-setState(() => isSavingProfile = true);
-final res = await ApiService.postRequest({
-"action": "updateProfile",
-"staffId": staffId,
-"newName": _nameCtrl.text.trim(),
-"photoBase64": _newPhotoBase64 ?? "",
-"fileName": "${staffId}_${DateTime.now().millisecondsSinceEpoch}.jpg",
-});
-setState(() => isSavingProfile = false);
-if (res["status"] == "success") {
-final prefs = await SharedPreferences.getInstance();
-await prefs.setString("name", res["name"] ?? _nameCtrl.text.trim());
-await prefs.setString("photoUrl", res["photoUrl"] ?? photoUrl);
-setState(() {
-name = res["name"] ?? _nameCtrl.text.trim();
-photoUrl = res["photoUrl"] ?? photoUrl;
-_newPhotoBase64 = null;
-});
-if (!mounted) return;
-ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Akun berhasil di-update!")));
-}
-}
-Future _saveLines() async {
-setState(() => isSavingLines = true);
-final res = await ApiService.postRequest({"action": "saveLineSetting", "department": department, "rows": lineRows});
-setState(() => isSavingLines = false);
-if (res["status"] == "success") {
-setState(() {
-final fetched = List<Map<String, dynamic>>.from(res["rows"]);
-for (int i = 0; i < 5 && i < fetched.length; i++) {
-lineRows[i] = fetched[i];
-}
-});
-if (!mounted) return;
-ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Setting DCC by Line berhasil di-update!")));
-}
-}
-@override
-Widget build(BuildContext context) {
-final int sumSku = lineRows.fold(0, (s, e) => s + (int.tryParse("${e['totalSku']}") ?? 0));
-return Scaffold(
-key: _scaffoldKey,
-drawer: CustomGlassSidebar(name: name, department: department, staffId: staffId, photoUrl: photoUrl, onRefreshParent: _initSetting),
-body: AppBackground(
-child: Column(
-children: [
-WelcomeHeader(name: name, onMenuTap: () => _scaffoldKey.currentState?.openDrawer()),
-Expanded(
-child: ListView(
-padding: const EdgeInsets.fromLTRB(14, 4, 14, 24),
-children: [
-// CARD EDIT ACCOUNT
-GlassCard(
-child: Column(
-children: [
-Row(
-crossAxisAlignment: CrossAxisAlignment.start,
-children: [
-Column(
-children: [
-Container(
-decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0xFF145E82), width: 3)),
-child: CircleAvatar(
-radius: 42,
-backgroundColor: Colors.white,
-backgroundImage: _newPhotoBase64 != null
-? MemoryImage(base64Decode(_newPhotoBase64!))
-: (photoUrl.isNotEmpty ? NetworkImage(photoUrl) as ImageProvider : null),
-child: (_newPhotoBase64 == null && photoUrl.isEmpty) ? const Icon(Icons.person, size: 50, color: Colors.grey) : null,
-),
-),
-const SizedBox(height: 6),
-Text(name.toUpperCase(), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
-Text(department, style: const TextStyle(fontSize: 10.5)),
-],
-),
-const SizedBox(width: 12),
-Expanded(
-child: Column(
-crossAxisAlignment: CrossAxisAlignment.start,
-children: [
-const Text("Edit Account", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-const SizedBox(height: 6),
-const Text("Edit Name", style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
-const SizedBox(height: 3),
-Row(
-children: [
-Expanded(
-child: Container(
-height: 32,
-color: Colors.white,
-child: TextField(
-controller: _nameCtrl,
-style: const TextStyle(fontSize: 12),
-decoration: const InputDecoration(border: OutlineInputBorder(), contentPadding: EdgeInsets.symmetric(horizontal: 8)),
-),
-),
-),
-const SizedBox(width: 6),
-SizedBox(
-height: 32,
-child: ElevatedButton(
-style: ElevatedButton.styleFrom(backgroundColor: Colors.white, foregroundColor: Colors.black, padding: const EdgeInsets.symmetric(horizontal: 12)),
-onPressed: () => setState(() => name = _nameCtrl.text.trim()),
-child: const Text("Save", style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
-),
-),
-],
-),
-const SizedBox(height: 8),
-const Text("Upload Photo Profile", style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
-const SizedBox(height: 3),
-Row(
-children: [
-Expanded(
-child: GestureDetector(
-onTap: _pickPhoto,
-child: Container(
-height: 32,
-color: Colors.white,
-child: TextField(
-controller: _photoFileCtrl,
-enabled: false,
-style: const TextStyle(fontSize: 11, color: Colors.black),
-decoration: const InputDecoration(border: OutlineInputBorder(), contentPadding: EdgeInsets.symmetric(horizontal: 8)),
-),
-),
-),
-),
-const SizedBox(width: 6),
-SizedBox(
-height: 32,
-child: ElevatedButton(
-style: ElevatedButton.styleFrom(backgroundColor: Colors.white, foregroundColor: Colors.black, padding: const EdgeInsets.symmetric(horizontal: 10)),
-onPressed: _pickPhoto,
-child: const Text("Upload", style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
-),
-),
-],
-),
-const SizedBox(height: 3),
-const Text("* Maximal file Upload 500 kb", style: TextStyle(fontSize: 10, fontStyle: FontStyle.italic)),
-],
-),
-),
-],
-),
-const SizedBox(height: 10),
-Row(
-mainAxisAlignment: MainAxisAlignment.end,
-children: [
-ElevatedButton(
-style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white, minimumSize: const Size(85, 34)),
-onPressed: _initSetting,
-child: const Text("Cancel", style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-),
-const SizedBox(width: 8),
-ElevatedButton(
-style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF1DB954), foregroundColor: Colors.white, minimumSize: const Size(85, 34)),
-onPressed: isSavingProfile ? null : _saveAccount,
-child: Text(isSavingProfile ? "..." : "Update", style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-),
-],
-),
-],
-),
-),
-const SizedBox(height: 14),
-// CARD SETTING DCC BY LINE
-GlassCard(
-child: isLoadingLines
-? const Center(child: CircularProgressIndicator())
-: Column(
-crossAxisAlignment: CrossAxisAlignment.start,
-children: [
-const Text("Setting DCC by Line", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-const SizedBox(height: 8),
-Row(
-children: [
-_blueHeaderBox("Line", 3),
-const SizedBox(width: 8),
-_blueHeaderBox("Under", 3),
-const SizedBox(width: 8),
-_blueHeaderBox("Total SKU", 3),
-],
-),
-const SizedBox(height: 8),
-...List.generate(5, (idx) {
-final cLine = lineRows[idx]["line"].toString();
-final cUnder = lineRows[idx]["under"].toString();
-return Padding(
-padding: const EdgeInsets.only(bottom: 8),
-child: Row(
-children: [
-Expanded(
-flex: 3,
-child: Container(
-height: 34,
-padding: const EdgeInsets.symmetric(horizontal: 6),
-color: Colors.white,
-child: DropdownButtonHideUnderline(
-child: DropdownButton<String>(
-value: lineOptions.contains(cLine) ? cLine : "",
-isExpanded: true,
-icon: const Icon(Icons.arrow_drop_down, color: Colors.black),
-items: lineOptions.map((e) => DropdownMenuItem(value: e, child: Text(e, style: const TextStyle(fontSize: 12)))).toList(),
-onChanged: (v) => setState(() => lineRows[idx]["line"] = v ?? ""),
-),
-),
-),
-),
-const SizedBox(width: 8),
-Expanded(
-flex: 3,
-child: Container(
-height: 34,
-padding: const EdgeInsets.symmetric(horizontal: 6),
-color: Colors.white,
-child: DropdownButtonHideUnderline(
-child: DropdownButton<String>(
-value: underOptions.contains(cUnder) ? cUnder : "",
-isExpanded: true,
-icon: const Icon(Icons.arrow_drop_down, color: Colors.black),
-items: underOptions.map((e) => DropdownMenuItem(value: e, child: Text(e, style: const TextStyle(fontSize: 12)))).toList(),
-onChanged: (v) => setState(() => lineRows[idx]["under"] = v ?? ""),
-),
-),
-),
-),
-const SizedBox(width: 8),
-Expanded(
-flex: 3,
-child: Container(
-height: 34,
-alignment: Alignment.center,
-color: Colors.white,
-child: Text("${lineRows[idx]['totalSku']}", style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-),
-),
-],
-),
-);
-}),
-Row(
-children: [
-_blueHeaderBox("Total SKU", 6),
-const SizedBox(width: 8),
-Expanded(
-flex: 3,
-child: Container(
-height: 32,
-alignment: Alignment.center,
-color: Colors.white,
-child: Text("$sumSku", style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-),
-),
-],
-),
-const SizedBox(height: 8),
-const Text("* Pengaturan ini akan ter resset pada hari beikutnya.", style: TextStyle(fontSize: 10, fontStyle: FontStyle.italic)),
-const SizedBox(height: 8),
-Row(
-mainAxisAlignment: MainAxisAlignment.end,
-children: [
-ElevatedButton(
-style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white, minimumSize: const Size(85, 34)),
-onPressed: _initSetting,
-child: const Text("Cancel", style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-),
-const SizedBox(width: 8),
-ElevatedButton(
-style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF1DB954), foregroundColor: Colors.white, minimumSize: const Size(85, 34)),
-onPressed: isSavingLines ? null : _saveLines,
-child: Text(isSavingLines ? "..." : "Update", style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-),
-],
-),
-],
-),
-),
-],
-),
-),
-],
-),
-),
-);
-}
-Widget _blueHeaderBox(String title, int flex) {
-return Expanded(
-flex: flex,
-child: Container(
-height: 28,
-alignment: Alignment.center,
-color: const Color(0xFF145E82),
-child: Text(title, style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.bold)),
-),
-);
-}
+  final _scaffoldKey = GlobalKey<ScaffoldState>();
+  final _nameCtrl = TextEditingController();
+  final _photoFileCtrl = TextEditingController();
+  String staffId = "", name = "", department = "", photoUrl = "";
+  String? _newPhotoBase64;
+  bool isSavingProfile = false, isLoadingLines = true, isSavingLines = false;
+  final List<String> lineOptions = [
+    "", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O",
+    "TRANSIT", "PALLET", "NH", "CF", "CC", "RP", "RF", "RB", "HD", "BADSTOCK"
+  ];
+  final List<String> underOptions = ["", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "ALL"];
+  List> lineRows = List.generate(5, (_) => {"line": "", "under": "", "totalSku": 0});
+
+  @override
+  void initState() {
+    super.initState();
+    _initSetting();
+  }
+
+  Future _initSetting() async {
+    final prefs = await SharedPreferences.getInstance();
+    staffId = prefs.getString("staffId") ?? "";
+    name = prefs.getString("name") ?? "";
+    department = prefs.getString("department") ?? "";
+    photoUrl = prefs.getString("photoUrl") ?? "";
+    _nameCtrl.text = name;
+    final res = await ApiService.postRequest({"action": "getLineSetting", "department": department});
+    if (mounted) {
+      setState(() {
+        isLoadingLines = false;
+        if (res["status"] == "success" && res["rows"] != null) {
+          final fetched = List>.from(res["rows"]);
+          for (int i = 0; i < 5 && i < fetched.length; i++) {
+            lineRows[i] = fetched[i];
+          }
+        }
+      });
+    }
+  }
+
+  Future<void> _pickPhoto() async {
+    final picked = await ImagePicker().pickImage(
+      source: ImageSource.gallery,
+      maxWidth: 600,
+      imageQuality: 70,
+    );
+    if (picked != null) {
+      Uint8List bytes = await picked.readAsBytes();
+      if (bytes.lengthInBytes > 512000) {
+        final decoded = img.decodeImage(bytes);
+        if (decoded != null) {
+          final resized = decoded.width > 600 ? img.copyResize(decoded, width: 600) : decoded;
+          bytes = Uint8List.fromList(img.encodeJpg(resized, quality: 70));
+        }
+      }
+      if (bytes.lengthInBytes > 512000) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Maximal file Upload 500 kb!")),
+        );
+        return;
+      }
+      setState(() {
+        _newPhotoBase64 = base64Encode(bytes);
+        _photoFileCtrl.text = picked.name;
+      });
+    }
+  }
+
+  Future _saveAccount() async {
+    setState(() => isSavingProfile = true);
+    final res = await ApiService.postRequest({
+      "action": "updateProfile",
+      "staffId": staffId,
+      "newName": _nameCtrl.text.trim(),
+      "photoBase64": _newPhotoBase64 ?? "",
+      "fileName": "${staffId}_${DateTime.now().millisecondsSinceEpoch}.jpg",
+    });
+    setState(() => isSavingProfile = false);
+    if (res["status"] == "success") {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString("name", res["name"] ?? _nameCtrl.text.trim());
+      await prefs.setString("photoUrl", res["photoUrl"] ?? photoUrl);
+      setState(() {
+        name = res["name"] ?? _nameCtrl.text.trim();
+        photoUrl = res["photoUrl"] ?? photoUrl;
+        _newPhotoBase64 = null;
+      });
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Akun berhasil di-update!")));
+    }
+  }
+
+  Future _saveLines() async {
+    setState(() => isSavingLines = true);
+    final res = await ApiService.postRequest({"action": "saveLineSetting", "department": department, "rows": lineRows});
+    setState(() => isSavingLines = false);
+    if (res["status"] == "success") {
+      setState(() {
+        final fetched = List>.from(res["rows"]);
+        for (int i = 0; i < 5 && i < fetched.length; i++) {
+          lineRows[i] = fetched[i];
+        }
+      });
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Setting DCC by Line berhasil di-update!")));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final int sumSku = lineRows.fold(0, (s, e) => s + (int.tryParse("${e['totalSku']}") ?? 0));
+    return Scaffold(
+      key: _scaffoldKey,
+      drawer: CustomGlassSidebar(name: name, department: department, staffId: staffId, photoUrl: photoUrl, onRefreshParent: _initSetting),
+      body: AppBackground(
+        child: Column(
+          children: [
+            WelcomeHeader(name: name, onMenuTap: () => _scaffoldKey.currentState?.openDrawer()),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(14, 4, 14, 24),
+                children: [
+                  // CARD EDIT ACCOUNT
+                  GlassCard(
+                    child: Column(
+                      children: [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Column(
+                              children: [
+                                Container(
+                                  decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0xFF145E82), width: 3)),
+                                  child: CircleAvatar(
+                                    radius: 42,
+                                    backgroundColor: Colors.white,
+                                    backgroundImage: _newPhotoBase64 != null
+                                        ? MemoryImage(base64Decode(_newPhotoBase64!))
+                                        : (photoUrl.isNotEmpty ? NetworkImage(photoUrl) as ImageProvider : null),
+                                    child: (_newPhotoBase64 == null && photoUrl.isEmpty) ? const Icon(Icons.person, size: 50, color: Colors.grey) : null,
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
+                                Text(name.toUpperCase(), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                                Text(department, style: const TextStyle(fontSize: 10.5)),
+                              ],
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text("Edit Account", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                                  const SizedBox(height: 6),
+                                  const Text("Edit Name", style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
+                                  const SizedBox(height: 3),
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: Container(
+                                          height: 32,
+                                          color: Colors.white,
+                                          child: TextField(
+                                            controller: _nameCtrl,
+                                            style: const TextStyle(fontSize: 12),
+                                            decoration: const InputDecoration(border: OutlineInputBorder(), contentPadding: EdgeInsets.symmetric(horizontal: 8)),
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 6),
+                                      SizedBox(
+                                        height: 32,
+                                        child: ElevatedButton(
+                                          style: ElevatedButton.styleFrom(backgroundColor: Colors.white, foregroundColor: Colors.black, padding: const EdgeInsets.symmetric(horizontal: 12)),
+                                          onPressed: () => setState(() => name = _nameCtrl.text.trim()),
+                                          child: const Text("Save", style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 8),
+                                  const Text("Upload Photo Profile", style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
+                                  const SizedBox(height: 3),
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: GestureDetector(
+                                          onTap: _pickPhoto,
+                                          child: Container(
+                                            height: 32,
+                                            color: Colors.white,
+                                            child: TextField(
+                                              controller: _photoFileCtrl,
+                                              enabled: false,
+                                              style: const TextStyle(fontSize: 11, color: Colors.black),
+                                              decoration: const InputDecoration(border: OutlineInputBorder(), contentPadding: EdgeInsets.symmetric(horizontal: 8)),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 6),
+                                      SizedBox(
+                                        height: 32,
+                                        child: ElevatedButton(
+                                          style: ElevatedButton.styleFrom(backgroundColor: Colors.white, foregroundColor: Colors.black, padding: const EdgeInsets.symmetric(horizontal: 10)),
+                                          onPressed: _pickPhoto,
+                                          child: const Text("Upload", style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 3),
+                                  const Text("* Maximal file Upload 500 kb", style: TextStyle(fontSize: 10, fontStyle: FontStyle.italic)),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            ElevatedButton(
+                              style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white, minimumSize: const Size(85, 34)),
+                              onPressed: _initSetting,
+                              child: const Text("Cancel", style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                            ),
+                            const SizedBox(width: 8),
+                            ElevatedButton(
+                              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF1DB954), foregroundColor: Colors.white, minimumSize: const Size(85, 34)),
+                              onPressed: isSavingProfile ? null : _saveAccount,
+                              child: Text(isSavingProfile ? "..." : "Update", style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  // CARD SETTING DCC BY LINE
+                  GlassCard(
+                    child: isLoadingLines
+                        ? const Center(child: CircularProgressIndicator())
+                        : Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text("Setting DCC by Line", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                              const SizedBox(height: 8),
+                              Row(
+                                children: [
+                                  _blueHeaderBox("Line", 3),
+                                  const SizedBox(width: 8),
+                                  _blueHeaderBox("Under", 3),
+                                  const SizedBox(width: 8),
+                                  _blueHeaderBox("Total SKU", 3),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              ...List.generate(5, (idx) {
+                                final cLine = lineRows[idx]["line"].toString();
+                                final cUnder = lineRows[idx]["under"].toString();
+                                return Padding(
+                                  padding: const EdgeInsets.only(bottom: 8),
+                                  child: Row(
+                                    children: [
+                                      Expanded(
+                                        flex: 3,
+                                        child: Container(
+                                          height: 34,
+                                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                                          color: Colors.white,
+                                          child: DropdownButtonHideUnderline(
+                                            child: DropdownButton<String>(
+                                              value: lineOptions.contains(cLine) ? cLine : "",
+                                              isExpanded: true,
+                                              icon: const Icon(Icons.arrow_drop_down, color: Colors.black),
+                                              items: lineOptions.map((e) => DropdownMenuItem(value: e, child: Text(e, style: const TextStyle(fontSize: 12)))).toList(),
+                                              onChanged: (v) => setState(() => lineRows[idx]["line"] = v ?? ""),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        flex: 3,
+                                        child: Container(
+                                          height: 34,
+                                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                                          color: Colors.white,
+                                          child: DropdownButtonHideUnderline(
+                                            child: DropdownButton<String>(
+                                              value: underOptions.contains(cUnder) ? cUnder : "",
+                                              isExpanded: true,
+                                              icon: const Icon(Icons.arrow_drop_down, color: Colors.black),
+                                              items: underOptions.map((e) => DropdownMenuItem(value: e, child: Text(e, style: const TextStyle(fontSize: 12)))).toList(),
+                                              onChanged: (v) => setState(() => lineRows[idx]["under"] = v ?? ""),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        flex: 3,
+                                        child: Container(
+                                          height: 34,
+                                          alignment: Alignment.center,
+                                          color: Colors.white,
+                                          child: Text("${lineRows[idx]['totalSku']}", style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                              }),
+                              Row(
+                                children: [
+                                  _blueHeaderBox("Total SKU", 6),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    flex: 3,
+                                    child: Container(
+                                      height: 32,
+                                      alignment: Alignment.center,
+                                      color: Colors.white,
+                                      child: Text("$sumSku", style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              const Text("* Pengaturan ini akan ter resset pada hari beikutnya.", style: TextStyle(fontSize: 10, fontStyle: FontStyle.italic)),
+                              const SizedBox(height: 8),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.end,
+                                children: [
+                                  ElevatedButton(
+                                    style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white, minimumSize: const Size(85, 34)),
+                                    onPressed: _initSetting,
+                                    child: const Text("Cancel", style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  ElevatedButton(
+                                    style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF1DB954), foregroundColor: Colors.white, minimumSize: const Size(85, 34)),
+                                    onPressed: isSavingLines ? null : _saveLines,
+                                    child: Text(isSavingLines ? "..." : "Update", style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _blueHeaderBox(String title, int flex) {
+    return Expanded(
+      flex: flex,
+      child: Container(
+        height: 28,
+        alignment: Alignment.center,
+        color: const Color(0xFF145E82),
+        child: Text(title, style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.bold)),
+      ),
+    );
+  }
 }
