@@ -1,18 +1,17 @@
 import 'dart:convert';
-import 'dart:io';
-import 'package:path_provider/path_provider.dart';
-import 'package:share_plus/share_plus.dart';
+import 'dart:typed_data';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:image/image.dart' as img;
 import 'package:geolocator/geolocator.dart';
 import 'package:geocoding/geocoding.dart';
-import 'dart:typed_data';
-import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:syncfusion_flutter_pdfviewer/pdfviewer.dart';
 import 'api_service.dart';
+import 'pdf_downloader.dart';
 import 'ui_theme.dart';
 
 // 1. LIST TASK (KARTU HIJAU / MERAH DENGAN TOMBOL EDIT DI KANAN)
@@ -145,7 +144,8 @@ class _TaskListScreenState extends State<TaskListScreen> {
                                       ),
                                       child: const Text("Edit", style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold)),
                                     ),
-                                  ),                                ],
+                                  ),
+                                ],
                               ),
                             ),
                           );
@@ -195,28 +195,28 @@ class _StockOpnameEditScreenState extends State<StockOpnameEditScreen> {
   // Sesuai rumus di dokumen Word: (Good + Bad) - Available = Gap
   int get gap => (goodQty + badQty) - sysAvail;
 
-String get slocAccuracy {
-  if (scannedSloc.isEmpty && scannedSku.isEmpty) return "";
-  final rackOk = scannedSloc.trim().toLowerCase() == widget.item["rackName"].toString().trim().toLowerCase();
-  final cleanScannedSku = scannedSku.split(';').first.trim().toLowerCase();
-  final skuOk = cleanScannedSku.isEmpty || cleanScannedSku == widget.item["skuNumber"].toString().trim().toLowerCase();
-  return (rackOk && skuOk) ? "Match" : "Unmatch";
-}
-
-Future<void> _openScanner(bool isSloc) async {
-  final res = await Navigator.push<String>(context, MaterialPageRoute(builder: (_) => CustomBarcodeScannerScreen(title: isSloc ? "Scan SLOC" : "Scan SKU")));
-  if (res != null && res.isNotEmpty) {
-    setState(() {
-      if (isSloc) {
-        _slocCtrl.text = res.trim();
-      } else {
-        _skuCtrl.text = res.split(';').first.trim();
-      }
-    });
+  String get slocAccuracy {
+    if (scannedSloc.isEmpty && scannedSku.isEmpty) return "";
+    final rackOk = scannedSloc.trim().toLowerCase() == widget.item["rackName"].toString().trim().toLowerCase();
+    final cleanScannedSku = scannedSku.split(';').first.trim().toLowerCase();
+    final skuOk = cleanScannedSku.isEmpty || cleanScannedSku == widget.item["skuNumber"].toString().trim().toLowerCase();
+    return (rackOk && skuOk) ? "Match" : "Unmatch";
   }
-}
 
-    Future<String> _getCurrentLocationText() async {
+  Future<void> _openScanner(bool isSloc) async {
+    final res = await Navigator.push<String>(context, MaterialPageRoute(builder: (_) => CustomBarcodeScannerScreen(title: isSloc ? "Scan SLOC" : "Scan SKU")));
+    if (res != null && res.isNotEmpty) {
+      setState(() {
+        if (isSloc) {
+          _slocCtrl.text = res.trim();
+        } else {
+          _skuCtrl.text = res.split(';').first.trim();
+        }
+      });
+    }
+  }
+
+  Future<String> _getCurrentLocationText() async {
     try {
       bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
       if (!serviceEnabled) return "Lokasi GPS Nonaktif";
@@ -231,20 +231,22 @@ Future<void> _openScanner(bool isSloc) async {
       }
 
       Position pos = await Geolocator.getCurrentPosition(
-        desiredAccuracy: LocationAccuracy.medium, timeLimit: const Duration(seconds: 6),
+        desiredAccuracy: LocationAccuracy.medium,
+        timeLimit: const Duration(seconds: 6),
       );
 
-
-      List<Placemark> placemarks = await placemarkFromCoordinates(pos.latitude, pos.longitude);
-      if (placemarks.isNotEmpty) {
-        final p = placemarks.first;
-        final parts = <String?>[
-              p.street,
-              p.subLocality,
-              p.locality,
-              p.subAdministrativeArea,
-              ].where((e) => e != null && e.trim().isNotEmpty).toList();
-        if (parts.isNotEmpty) return parts.join(", ");
+      if (!kIsWeb) {
+        List<Placemark> placemarks = await placemarkFromCoordinates(pos.latitude, pos.longitude);
+        if (placemarks.isNotEmpty) {
+          final p = placemarks.first;
+          final parts = <String?>[
+            p.street,
+            p.subLocality,
+            p.locality,
+            p.subAdministrativeArea,
+          ].where((e) => e != null && e.trim().isNotEmpty).toList();
+          if (parts.isNotEmpty) return parts.join(", ");
+        }
       }
       return "${pos.latitude.toStringAsFixed(5)}, ${pos.longitude.toStringAsFixed(5)}";
     } catch (_) {
@@ -270,6 +272,7 @@ Future<void> _openScanner(bool isSloc) async {
     Uint8List finalBytes = rawBytes;
 
     if (decoded != null) {
+      final target = decoded.width > 640 ? img.copyResize(decoded, width: 640) : decoded;
       final line1 = "DCC Apps - HUB PSG";
       final line2 = timeText;
       final line3 = locationText.length > 48 ? "${locationText.substring(0, 45)}..." : locationText;
@@ -283,24 +286,24 @@ Future<void> _openScanner(bool isSloc) async {
       final int boxW = (maxChars * charW) + (pad * 2);
       const int boxH = (lineH * 3) + (pad * 2);
 
-      final int startX = (decoded.width - boxW - 12).clamp(0, decoded.width - 1);
-      final int startY = (decoded.height - boxH - 12).clamp(0, decoded.height - 1);
+      final int startX = (target.width - boxW - 12).clamp(0, target.width - 1);
+      final int startY = (target.height - boxH - 12).clamp(0, target.height - 1);
 
       img.fillRect(
-        decoded,
+        target,
         x1: startX,
         y1: startY,
-        x2: decoded.width - 12,
-        y2: decoded.height - 12,
+        x2: target.width - 12,
+        y2: target.height - 12,
         color: img.ColorRgba8(0, 0, 0, 165),
       );
 
       final white = img.ColorRgba8(255, 255, 255, 255);
-      img.drawString(decoded, line1, font: font, x: startX + pad, y: startY + pad, color: white);
-      img.drawString(decoded, line2, font: font, x: startX + pad, y: startY + pad + lineH, color: white);
-      img.drawString(decoded, line3, font: font, x: startX + pad, y: startY + pad + (lineH * 2), color: white);
+      img.drawString(target, line1, font: font, x: startX + pad, y: startY + pad, color: white);
+      img.drawString(target, line2, font: font, x: startX + pad, y: startY + pad + lineH, color: white);
+      img.drawString(target, line3, font: font, x: startX + pad, y: startY + pad + (lineH * 2), color: white);
 
-      finalBytes = Uint8List.fromList(img.encodeJpg(decoded, quality: 65));
+      finalBytes = Uint8List.fromList(img.encodeJpg(target, quality: 65));
     }
 
     final b64 = base64Encode(finalBytes);
@@ -313,378 +316,397 @@ Future<void> _openScanner(bool isSloc) async {
     });
   }
 
-  
-Future _submit() async {
-if (scannedSloc.isEmpty || scannedSku.isEmpty || _goodCtrl.text.trim().isEmpty) {
-_msg("Harap Scan SLOC, Scan SKU, dan isi kotak Good!");
-return;
-}
-if (slocAccuracy == "Unmatch" && (_reasonUnmatchCtrl.text.trim().isEmpty || unmatchPhoto == null)) {
-_msg("SLOC Unmatch wajib mengambil foto kamera dan mengisi alasan!");
-return;
-}
-if ((gap != 0 || badQty != 0) && (_reasonGapCtrl.text.trim().isEmpty || gapPhoto == null)) {
-_msg("Terdapat Gap / Bad wajib mengambil foto kamera dan mengisi alasan!");
-return;
-}
-setState(() => isSubmitting = true);
-final prefs = await SharedPreferences.getInstance();
-final res = await ApiService.postRequest({
-"action": "submitTask",
-"staffId": prefs.getString("staffId") ?? "",
-"typeDcc": widget.taskType,
-"department": prefs.getString("department") ?? "",
-"skuNumber": widget.item["skuNumber"],
-"productName": widget.item["productName"],
-"productTypeName": widget.item["productTypeName"],
-"rackName": widget.item["rackName"],
-"line": widget.item["line"],
-"available": sysAvail,
-"badSystem": sysBad,
-"ldp": ldp,
-"lbh": lbh,
-"goodInput": goodQty,
-"badInput": badQty,
-"slocAccuracy": slocAccuracy,
-"gap": gap,
-"reasonUnmatch": _reasonUnmatchCtrl.text.trim(),
-"unmatchPhotoBase64": unmatchPhoto ?? "",
-"reasonGap": _reasonGapCtrl.text.trim(),
-"gapPhotoBase64": gapPhoto ?? "",
-});
-setState(() => isSubmitting = false);
-if (!mounted) return;
-if (res["status"] == "success") {
-Navigator.pop(context, true);
-} else {
-_msg(res["message"] ?? "Gagal submit data");
-}
-}
-void _msg(String m) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m), backgroundColor: Colors.red));
-@override
-Widget build(BuildContext context) {
-final item = widget.item;
-final bool showUnmatchBox = slocAccuracy == "Unmatch";
-final bool showGapBox = gap != 0 || badQty != 0;
-return Scaffold(
-body: AppBackground(
-child: Column(
-children: [
-TaskProgressHeader(
-title: widget.taskType,
-completed: widget.completedCount,
-total: widget.totalCount,
-showCloseRedX: true,
-onMenuTap: () {},
-),
-Expanded(
-child: SingleChildScrollView(
-padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-child: Column(
-crossAxisAlignment: CrossAxisAlignment.start,
-children: [
-_scanInputBox(_slocCtrl, "Scan SLOC", () => _openScanner(true)),
-const SizedBox(height: 10),
-_scanInputBox(_skuCtrl, "Scan SKU", () => _openScanner(false)),
-const SizedBox(height: 8),
-Row(
-children: [
-const Text("SLOC Accuracy : ", style: TextStyle(color: Colors.white, fontSize: 15)),
-Text(
-slocAccuracy,
-style: TextStyle(
-color: slocAccuracy == "Match" ? const Color(0xFF00E676) : const Color(0xFFFF1744),
-fontSize: 15,
-fontWeight: FontWeight.bold,
-),
-),
-],
-),
-const SizedBox(height: 10),
-// KARTU PUTIH DETAIL PRODUCT
-Container(
-padding: const EdgeInsets.all(14),
-decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14)),
-child: Column(
-crossAxisAlignment: CrossAxisAlignment.start,
-children: [
-const Text("Detail Product", style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-const SizedBox(height: 6),
-_detailRow("Product Name", ": ${item['productName']}"),
-Row(
-children: [
-Expanded(child: _detailRow("SKU Number", ": ${item['skuNumber']}")),
-const Text("Line", style: TextStyle(fontSize: 11.5)),
-],
-),
-Row(
-children: [
-Expanded(child: _detailRow("Rack Name", ": ${item['rackName']}")),
-Padding(
-padding: const EdgeInsets.only(right: 6),
-child: Text("${item['line']}", style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-),
-],
-),
-const SizedBox(height: 12),
-Row(
-children: [
-_statBox("Available", "$sysAvail", const Color(0xFFB9F6CA), const Color(0xFF00C853)),
-const SizedBox(width: 8),
-_statBox("Bad", "$sysBad", const Color(0xFFB2EBF2), const Color(0xFF00ACC1)),
-const SizedBox(width: 8),
-_statBox("LDP", "$ldp", const Color(0xFFFFE082), const Color(0xFFFF8F00)),
-const SizedBox(width: 8),
-_statBox("LBH", "$lbh", const Color(0xFFFF8A80), const Color(0xFFD50000)),
-],
-),
-],
-),
-),
-const SizedBox(height: 12),
-// BARIS INPUT GOOD, BAD, GAP
-Row(
-children: [
-Expanded(child: _qtyInputBox("Good", _goodCtrl, const Color(0xFF69A896), true)),
-const SizedBox(width: 12),
-Expanded(child: _qtyInputBox("Bad", _badCtrl, const Color(0xFF8E748A), true)),
-const SizedBox(width: 12),
-Expanded(child: _qtyReadOnlyBox("Gap", "$gap", const Color(0xFF93A1B8))),
-],
-),
-if (showUnmatchBox) ...[
-const SizedBox(height: 12),
-_evidenceSection("Reason SLOC Unmatch...", _reasonUnmatchCtrl, unmatchPhoto != null, () => _takePhoto(true)),
-],
-if (showGapBox) ...[
-const SizedBox(height: 12),
-_evidenceSection("Reason Gap / Bad ...", _reasonGapCtrl, gapPhoto != null, () => _takePhoto(false)),
-],
-const SizedBox(height: 22),
-Center(
-child: GestureDetector(
-onTap: isSubmitting ? null : _submit,
-child: Container(
-width: 170,
-height: 46,
-alignment: Alignment.center,
-decoration: BoxDecoration(
-gradient: const LinearGradient(colors: [Color(0xFF00B0FF), Color(0xFF0288D1)]),
-borderRadius: BorderRadius.circular(12),
-boxShadow: [BoxShadow(color: const Color(0xFF00B0FF).withOpacity(0.5), blurRadius: 10)],
-),
-child: isSubmitting
-? const CircularProgressIndicator(color: Colors.white)
-: const Text("Submit", style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
-),
-),
-),
-],
-),
-),
-),
-],
-),
-),
-);
-}
-Widget _scanInputBox(TextEditingController ctrl, String hint, VoidCallback onScanTap) {
-  return Container(
-    height: 46,
-    padding: const EdgeInsets.only(left: 14, right: 6),
-    decoration: BoxDecoration(
-      color: Colors.white.withOpacity(0.35),
-      borderRadius: BorderRadius.circular(10),
-      border: Border.all(color: Colors.white, width: 2),
-    ),
-    child: Row(
+  Future _submit() async {
+    if (scannedSloc.isEmpty || scannedSku.isEmpty || _goodCtrl.text.trim().isEmpty) {
+      _msg("Harap Scan SLOC, Scan SKU, dan isi kotak Good!");
+      return;
+    }
+    if (slocAccuracy == "Unmatch" && (_reasonUnmatchCtrl.text.trim().isEmpty || unmatchPhoto == null)) {
+      _msg("SLOC Unmatch wajib mengambil foto kamera dan mengisi alasan!");
+      return;
+    }
+    if ((gap != 0 || badQty != 0) && (_reasonGapCtrl.text.trim().isEmpty || gapPhoto == null)) {
+      _msg("Terdapat Gap / Bad wajib mengambil foto kamera dan mengisi alasan!");
+      return;
+    }
+    setState(() => isSubmitting = true);
+    final prefs = await SharedPreferences.getInstance();
+    final res = await ApiService.postRequest({
+      "action": "submitTask",
+      "staffId": prefs.getString("staffId") ?? "",
+      "typeDcc": widget.taskType,
+      "department": prefs.getString("department") ?? "",
+      "skuNumber": widget.item["skuNumber"],
+      "productName": widget.item["productName"],
+      "productTypeName": widget.item["productTypeName"],
+      "rackName": widget.item["rackName"],
+      "line": widget.item["line"],
+      "available": sysAvail,
+      "badSystem": sysBad,
+      "ldp": ldp,
+      "lbh": lbh,
+      "goodInput": goodQty,
+      "badInput": badQty,
+      "slocAccuracy": slocAccuracy,
+      "gap": gap,
+      "reasonUnmatch": _reasonUnmatchCtrl.text.trim(),
+      "unmatchPhotoBase64": unmatchPhoto ?? "",
+      "reasonGap": _reasonGapCtrl.text.trim(),
+      "gapPhotoBase64": gapPhoto ?? "",
+    });
+    setState(() => isSubmitting = false);
+    if (!mounted) return;
+    if (res["status"] == "success") {
+      Navigator.pop(context, true);
+    } else {
+      _msg(res["message"] ?? "Gagal submit data");
+    }
+  }
+
+  void _msg(String m) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m), backgroundColor: Colors.red));
+
+  @override
+  Widget build(BuildContext context) {
+    final item = widget.item;
+    final bool showUnmatchBox = slocAccuracy == "Unmatch";
+    final bool showGapBox = gap != 0 || badQty != 0;
+    return Scaffold(
+      body: AppBackground(
+        child: Column(
+          children: [
+            TaskProgressHeader(
+              title: widget.taskType,
+              completed: widget.completedCount,
+              total: widget.totalCount,
+              showCloseRedX: true,
+              onMenuTap: () {},
+            ),
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _scanInputBox(_slocCtrl, "Scan SLOC", () => _openScanner(true)),
+                    const SizedBox(height: 10),
+                    _scanInputBox(_skuCtrl, "Scan SKU", () => _openScanner(false)),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        const Text("SLOC Accuracy : ", style: TextStyle(color: Colors.white, fontSize: 15)),
+                        Text(
+                          slocAccuracy,
+                          style: TextStyle(
+                            color: slocAccuracy == "Match" ? const Color(0xFF00E676) : const Color(0xFFFF1744),
+                            fontSize: 15,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    // KARTU PUTIH DETAIL PRODUCT
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14)),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text("Detail Product", style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                          const SizedBox(height: 6),
+                          _detailRow("Product Name", ": ${item['productName']}"),
+                          Row(
+                            children: [
+                              Expanded(child: _detailRow("SKU Number", ": ${item['skuNumber']}")),
+                              const Text("Line", style: TextStyle(fontSize: 11.5)),
+                            ],
+                          ),
+                          Row(
+                            children: [
+                              Expanded(child: _detailRow("Rack Name", ": ${item['rackName']}")),
+                              Padding(
+                                padding: const EdgeInsets.only(right: 6),
+                                child: Text("${item['line']}", style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          Row(
+                            children: [
+                              _statBox("Available", "$sysAvail", const Color(0xFFB9F6CA), const Color(0xFF00C853)),
+                              const SizedBox(width: 8),
+                              _statBox("Bad", "$sysBad", const Color(0xFFB2EBF2), const Color(0xFF00ACC1)),
+                              const SizedBox(width: 8),
+                              _statBox("LDP", "$ldp", const Color(0xFFFFE082), const Color(0xFFFF8F00)),
+                              const SizedBox(width: 8),
+                              _statBox("LBH", "$lbh", const Color(0xFFFF8A80), const Color(0xFFD50000)),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    // BARIS INPUT GOOD, BAD, GAP
+                    Row(
+                      children: [
+                        Expanded(child: _qtyInputBox("Good", _goodCtrl, const Color(0xFF69A896), true)),
+                        const SizedBox(width: 12),
+                        Expanded(child: _qtyInputBox("Bad", _badCtrl, const Color(0xFF8E748A), true)),
+                        const SizedBox(width: 12),
+                        Expanded(child: _qtyReadOnlyBox("Gap", "$gap", const Color(0xFF93A1B8))),
+                      ],
+                    ),
+                    if (showUnmatchBox) ...[
+                      const SizedBox(height: 12),
+                      _evidenceSection("Reason SLOC Unmatch...", _reasonUnmatchCtrl, unmatchPhoto != null, () => _takePhoto(true)),
+                    ],
+                    if (showGapBox) ...[
+                      const SizedBox(height: 12),
+                      _evidenceSection("Reason Gap / Bad ...", _reasonGapCtrl, gapPhoto != null, () => _takePhoto(false)),
+                    ],
+                    const SizedBox(height: 22),
+                    Center(
+                      child: GestureDetector(
+                        onTap: isSubmitting ? null : _submit,
+                        child: Container(
+                          width: 170,
+                          height: 46,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(colors: [Color(0xFF00B0FF), Color(0xFF0288D1)]),
+                            borderRadius: BorderRadius.circular(12),
+                            boxShadow: [BoxShadow(color: const Color(0xFF00B0FF).withOpacity(0.5), blurRadius: 10)],
+                          ),
+                          child: isSubmitting
+                              ? const CircularProgressIndicator(color: Colors.white)
+                              : const Text("Submit", style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _scanInputBox(TextEditingController ctrl, String hint, VoidCallback onScanTap) {
+    return Container(
+      height: 46,
+      padding: const EdgeInsets.only(left: 14, right: 6),
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.35),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: Colors.white, width: 2),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: TextField(
+              controller: ctrl,
+              style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.bold),
+              decoration: InputDecoration(
+                hintText: hint,
+                hintStyle: const TextStyle(color: Colors.white, fontSize: 17, fontStyle: FontStyle.italic, fontWeight: FontWeight.normal),
+                border: InputBorder.none,
+                contentPadding: EdgeInsets.zero,
+              ),
+              onChanged: (_) => setState(() {}),
+            ),
+          ),
+          IconButton(
+            icon: const Icon(Icons.qr_code_scanner, color: Colors.white, size: 30),
+            onPressed: onScanTap,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _detailRow(String label, String val) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(width: 90, child: Text(label, style: const TextStyle(fontSize: 11.5))),
+          Expanded(child: Text(val, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))),
+        ],
+      ),
+    );
+  }
+
+  Widget _statBox(String label, String val, Color bg, Color borderAndText) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(12), border: Border.all(color: borderAndText, width: 2)),
+        child: Column(
+          children: [
+            Text(label, style: TextStyle(color: borderAndText, fontSize: 10.5, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 4),
+            Text(val, style: TextStyle(color: borderAndText, fontSize: 22, fontWeight: FontWeight.bold)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _qtyInputBox(String title, TextEditingController ctrl, Color bg, bool editable) {
+    return Column(
       children: [
-        Expanded(
+        Text(title, style: const TextStyle(color: Colors.white, fontSize: 15)),
+        const SizedBox(height: 4),
+        Container(
+          height: 46,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(10), border: Border.all(color: Colors.white, width: 2.5)),
           child: TextField(
             controller: ctrl,
-            style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.bold),
-            decoration: InputDecoration(
-              hintText: hint,
-              hintStyle: const TextStyle(color: Colors.white, fontSize: 17, fontStyle: FontStyle.italic, fontWeight: FontWeight.normal),
-              border: InputBorder.none,
-              contentPadding: EdgeInsets.zero,
-            ),
+            keyboardType: TextInputType.number,
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: Colors.black, fontSize: 18, fontWeight: FontWeight.bold),
+            decoration: const InputDecoration(border: InputBorder.none, contentPadding: EdgeInsets.zero),
             onChanged: (_) => setState(() {}),
           ),
         ),
-        IconButton(
-          icon: const Icon(Icons.qr_code_scanner, color: Colors.white, size: 30),
-          onPressed: onScanTap,
+      ],
+    );
+  }
+
+  Widget _qtyReadOnlyBox(String title, String val, Color bg) {
+    return Column(
+      children: [
+        Text(title, style: const TextStyle(color: Colors.white, fontSize: 15)),
+        const SizedBox(height: 4),
+        Container(
+          height: 46,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(10), border: Border.all(color: Colors.white, width: 2.5)),
+          child: Text(val, style: const TextStyle(color: Colors.black, fontSize: 18, fontWeight: FontWeight.bold)),
         ),
       ],
-    ),
-  );
+    );
+  }
+
+  Widget _evidenceSection(String hint, TextEditingController ctrl, bool hasPhoto, VoidCallback onCamera) {
+    return Container(
+      padding: const EdgeInsets.all(6),
+      decoration: BoxDecoration(color: const Color(0xFF0D6EBD).withOpacity(0.85), borderRadius: BorderRadius.circular(12)),
+      child: Row(
+        children: [
+          GestureDetector(
+            onTap: onCamera,
+            child: Container(
+              width: 78,
+              height: 78,
+              decoration: BoxDecoration(
+                color: hasPhoto ? const Color(0xFFB9F6CA) : const Color(0xFFE0E0E0),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: Colors.black54, width: 1.5),
+              ),
+              child: Icon(hasPhoto ? Icons.check_circle : Icons.camera_alt_outlined, size: 38, color: hasPhoto ? Colors.green : Colors.black87),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Container(
+              height: 78,
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              decoration: BoxDecoration(color: const Color(0xFFECEFF1), borderRadius: BorderRadius.circular(10), border: Border.all(color: Colors.black54)),
+              child: TextField(
+                controller: ctrl,
+                maxLines: 3,
+                maxLength: 100,
+                style: const TextStyle(fontSize: 12),
+                decoration: InputDecoration(hintText: hint, border: InputBorder.none, counterText: ""),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
-Widget _detailRow(String label, String val) {
-return Padding(
-padding: const EdgeInsets.symmetric(vertical: 2),
-child: Row(
-crossAxisAlignment: CrossAxisAlignment.start,
-children: [
-SizedBox(width: 90, child: Text(label, style: const TextStyle(fontSize: 11.5))),
-Expanded(child: Text(val, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))),
-],
-),
-);
-}
-Widget _statBox(String label, String val, Color bg, Color borderAndText) {
-return Expanded(
-child: Container(
-padding: const EdgeInsets.symmetric(vertical: 8),
-decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(12), border: Border.all(color: borderAndText, width: 2)),
-child: Column(
-children: [
-Text(label, style: TextStyle(color: borderAndText, fontSize: 10.5, fontWeight: FontWeight.bold)),
-const SizedBox(height: 4),
-Text(val, style: TextStyle(color: borderAndText, fontSize: 22, fontWeight: FontWeight.bold)),
-],
-),
-),
-);
-}
-Widget _qtyInputBox(String title, TextEditingController ctrl, Color bg, bool editable) {
-return Column(
-children: [
-Text(title, style: const TextStyle(color: Colors.white, fontSize: 15)),
-const SizedBox(height: 4),
-Container(
-height: 46,
-alignment: Alignment.center,
-decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(10), border: Border.all(color: Colors.white, width: 2.5)),
-child: TextField(
-controller: ctrl,
-keyboardType: TextInputType.number,
-textAlign: TextAlign.center,
-style: const TextStyle(color: Colors.black, fontSize: 18, fontWeight: FontWeight.bold),
-decoration: const InputDecoration(border: InputBorder.none, contentPadding: EdgeInsets.zero),
-onChanged: (_) => setState(() {}),
-),
-),
-],
-);
-}
-Widget _qtyReadOnlyBox(String title, String val, Color bg) {
-return Column(
-children: [
-Text(title, style: const TextStyle(color: Colors.white, fontSize: 15)),
-const SizedBox(height: 4),
-Container(
-height: 46,
-alignment: Alignment.center,
-decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(10), border: Border.all(color: Colors.white, width: 2.5)),
-child: Text(val, style: const TextStyle(color: Colors.black, fontSize: 18, fontWeight: FontWeight.bold)),
-),
-],
-);
-}
-Widget _evidenceSection(String hint, TextEditingController ctrl, bool hasPhoto, VoidCallback onCamera) {
-return Container(
-padding: const EdgeInsets.all(6),
-decoration: BoxDecoration(color: const Color(0xFF0D6EBD).withOpacity(0.85), borderRadius: BorderRadius.circular(12)),
-child: Row(
-children: [
-GestureDetector(
-onTap: onCamera,
-child: Container(
-width: 78,
-height: 78,
-decoration: BoxDecoration(
-color: hasPhoto ? const Color(0xFFB9F6CA) : const Color(0xFFE0E0E0),
-borderRadius: BorderRadius.circular(10),
-border: Border.all(color: Colors.black54, width: 1.5),
-),
-child: Icon(hasPhoto ? Icons.check_circle : Icons.camera_alt_outlined, size: 38, color: hasPhoto ? Colors.green : Colors.black87),
-),
-),
-const SizedBox(width: 8),
-Expanded(
-child: Container(
-height: 78,
-padding: const EdgeInsets.symmetric(horizontal: 10),
-decoration: BoxDecoration(color: const Color(0xFFECEFF1), borderRadius: BorderRadius.circular(10), border: Border.all(color: Colors.black54)),
-child: TextField(
-controller: ctrl,
-maxLines: 3,
-maxLength: 100,
-style: const TextStyle(fontSize: 12),
-decoration: InputDecoration(hintText: hint, border: InputBorder.none, counterText: ""),
-),
-),
-),
-],
-),
-);
-}
-}
 // 3. LAYAR SCANNER KAMERA SESUAI MOCKUP
 class CustomBarcodeScannerScreen extends StatefulWidget {
-final String title;
-const CustomBarcodeScannerScreen({super.key, required this.title});
-@override
-State<CustomBarcodeScannerScreen> createState() => _CustomBarcodeScannerScreenState();
+  final String title;
+  const CustomBarcodeScannerScreen({super.key, required this.title});
+  @override
+  State<CustomBarcodeScannerScreen> createState() => _CustomBarcodeScannerScreenState();
 }
+
 class _CustomBarcodeScannerScreenState extends State<CustomBarcodeScannerScreen> {
-String statusText = "QR code can't be read";
-Color statusColor = Colors.red;
-bool done = false;
-@override
-Widget build(BuildContext context) {
-return Scaffold(
-body: Stack(
-children: [
-MobileScanner(
-onDetect: (cap) async {
-if (done) return;
-final barcodes = cap.barcodes;
-if (barcodes.isNotEmpty && barcodes.first.rawValue != null) {
-done = true;
-final code = barcodes.first.rawValue!;
-setState(() {
-statusText = "Success";
-statusColor = const Color(0xFF00E676);
-});
-await Future.delayed(const Duration(milliseconds: 500));
-if (!context.mounted) return;
-Navigator.pop(context, code);
-}
-},
-),
-Container(color: Colors.black.withOpacity(0.35)),
-Center(
-child: Container(
-width: 240,
-height: 180,
-decoration: BoxDecoration(border: Border.all(color: Colors.white54, width: 1.5), color: Colors.white.withOpacity(0.1)),
-child: Stack(
-children: [
-Center(child: Container(height: 1.5, width: 200, color: const Color(0xFF00E676))),
-Center(child: Container(width: 1.5, height: 140, color: const Color(0xFF00E676))),
-],
-),
-),
-),
-Positioned(
-top: 120,
-left: 0,
-right: 0,
-child: Text(widget.title, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w500)),
-),
-Positioned(
-bottom: 130,
-left: 0,
-right: 0,
-child: Text(statusText, textAlign: TextAlign.center, style: TextStyle(color: statusColor, fontSize: 26, fontWeight: FontWeight.bold)),
-),
-],
-),
-);
-}
+  String statusText = "QR code can't be read";
+  Color statusColor = Colors.red;
+  bool done = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Stack(
+        children: [
+          MobileScanner(
+            onDetect: (cap) async {
+              if (done) return;
+              final barcodes = cap.barcodes;
+              if (barcodes.isNotEmpty && barcodes.first.rawValue != null) {
+                done = true;
+                final code = barcodes.first.rawValue!;
+                setState(() {
+                  statusText = "Success";
+                  statusColor = const Color(0xFF00E676);
+                });
+                await Future.delayed(const Duration(milliseconds: 500));
+                if (!context.mounted) return;
+                Navigator.pop(context, code);
+              }
+            },
+          ),
+          Container(color: Colors.black.withOpacity(0.35)),
+          Center(
+            child: Container(
+              width: 240,
+              height: 180,
+              decoration: BoxDecoration(border: Border.all(color: Colors.white54, width: 1.5), color: Colors.white.withOpacity(0.1)),
+              child: Stack(
+                children: [
+                  Center(child: Container(height: 1.5, width: 200, color: const Color(0xFF00E676))),
+                  Center(child: Container(width: 1.5, height: 140, color: const Color(0xFF00E676))),
+                ],
+              ),
+            ),
+          ),
+          Positioned(
+            top: 120,
+            left: 0,
+            right: 0,
+            child: Text(widget.title, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w500)),
+          ),
+          Positioned(
+            bottom: 130,
+            left: 0,
+            right: 0,
+            child: Text(statusText, textAlign: TextAlign.center, style: TextStyle(color: statusColor, fontSize: 26, fontWeight: FontWeight.bold)),
+          ),
+          Positioned(
+            top: 0,
+            left: 12,
+            child: SafeArea(
+              child: IconButton(
+                icon: const Icon(Icons.close, color: Colors.white, size: 32),
+                onPressed: () => Navigator.pop(context),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 // 4. HALAMAN PRINT REPORT SESUAI MOCKUP + DOWNLOAD PDF
@@ -743,11 +765,9 @@ class _PrintReportScreenState extends State<PrintReportScreen> {
   Future<void> _downloadOrSharePdf() async {
     if (pdfBytes == null) return;
     try {
-      final dir = await getTemporaryDirectory();
       final cleanName = (selectedReport ?? "Report_DCC").replaceAll(" ", "_");
-      final file = File("${dir.path}/${cleanName}_$staffId.pdf");
-      await file.writeAsBytes(pdfBytes!);
-      await Share.shareXFiles([XFile(file.path)], text: "Report $selectedReport");
+      final fileName = "${cleanName}_$staffId.pdf";
+      await downloadOrSharePdf(pdfBytes!, fileName, selectedReport ?? "Report_DCC");
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Gagal mengunduh PDF: $e")));
