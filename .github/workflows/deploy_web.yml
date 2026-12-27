@@ -61,7 +61,7 @@ jobs:
             <meta name="mobile-web-app-capable" content="yes">
             <meta name="apple-mobile-web-app-capable" content="yes">
             <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-            <meta name="apple-mobile-web-app-title" content="DDC Apps">
+            <meta name="apple-mobile-web-app-title" content="DDC Apps V.02">
             <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
             <link rel="apple-touch-icon" href="apple-touch-icon.png">
             <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.11.338/pdf.min.js"></script>
@@ -95,3 +95,6 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+```[cite: 7]
+
+Apakah *workflow* Web Anda saat ini sudah *green* (lolos *build* & *deploy*), atau ada *error* tertentu di log GitHub Actions?
