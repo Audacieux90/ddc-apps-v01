@@ -42,7 +42,7 @@ jobs:
           import json
           with open("web/manifest.json", "r") as f:
               m = json.load(f)
-          m["name"] = "DDC Apps V.01"
+          m["name"] = "DDC Apps V.02"
           m["short_name"] = "DDC Apps"
           m["display"] = "standalone"
           m["orientation"] = "portrait-primary"
