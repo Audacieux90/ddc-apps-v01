@@ -29,7 +29,7 @@ jobs:
 
       - name: Generate Web Project & Konfigurasi PWA iOS
         run: |
-          flutter create . --platforms=web --project-name ddc_apps_v01
+          flutter create . --platforms=web --project-name ddc_apps_v02
 
           mkdir -p web/icons
           cp logo.png web/icons/Icon-192.png
@@ -78,7 +78,7 @@ jobs:
       - name: Get Dependencies & Build Flutter Web
         run: |
           flutter pub get
-          flutter build web --release --base-href "/ddc-apps-v01/" --web-renderer html
+          flutter build web --release --base-href "/ddc-apps-v02/" --web-renderer html
 
       - name: Upload Artifact GitHub Pages
         uses: actions/upload-pages-artifact@v3
