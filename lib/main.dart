@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:typed_data';
+import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 import 'package:image/image.dart' as img;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -45,6 +46,36 @@ class _SplashCheckScreenState extends State<SplashCheckScreen> {
 
   @override
   Widget build(BuildContext context) => const Scaffold(body: AppBackground(child: Center(child: CircularProgressIndicator(color: Colors.white))));
+}
+
+Widget _astroLogoWithGlow() {
+  return Stack(
+    alignment: Alignment.center,
+    children: [
+      ImageFiltered(
+        imageFilter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+        child: ColorFiltered(
+          colorFilter: const ColorFilter.mode(
+            Color(0xFF4FC3F7),
+            BlendMode.srcIn,
+          ),
+          child: Image.asset(
+            'logo.png',
+            height: 95,
+            errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+          ),
+        ),
+      ),
+      Image.asset(
+        'logo.png',
+        height: 95,
+        errorBuilder: (_, __, ___) => const Text(
+          "ASTRO",
+          style: TextStyle(fontSize: 42, fontWeight: FontWeight.w900, color: Colors.white),
+        ),
+      ),
+    ],
+  );
 }
 
 // 1. HALAMAN LOG IN & FORGOT PASSWORD SESUAI MOCKUP
@@ -102,7 +133,7 @@ class _LoginScreenState extends State<LoginScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Image.asset('logo.png', height: 95, errorBuilder: (_, __, ___) => const Text("ASTRO", style: TextStyle(fontSize: 42, fontWeight: FontWeight.w900, color: Colors.white))),
+                _astroLogoWithGlow(),
                 const SizedBox(height: 18),
                 const Text("DDC Apps V.02", style: TextStyle(color: Color(0xFF81D4FA), fontSize: 24, fontStyle: FontStyle.italic)),
                 const SizedBox(height: 28),
@@ -203,7 +234,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Image.asset('logo.png', height: 95, errorBuilder: (_, __, ___) => const Text("ASTRO", style: TextStyle(fontSize: 42, fontWeight: FontWeight.w900, color: Colors.white))),
+                _astroLogoWithGlow(),
                 const SizedBox(height: 18),
                 const Text("DDC Apps V.02", style: TextStyle(color: Color(0xFF81D4FA), fontSize: 24, fontStyle: FontStyle.italic)),
                 const SizedBox(height: 28),
