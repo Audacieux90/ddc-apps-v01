@@ -717,7 +717,7 @@ class _StockOpnameEditScreenState extends State<StockOpnameEditScreen> {
   }
 }
 
-// 3. LAYAR SCANNER KAMERA DENGAN ZOOM VISUAL (WEB) + FLASH (ANDROID)
+// 3. LAYAR SCANNER KAMERA DENGAN ZOOM VISUAL + TORCH (APK) / SCREEN BOOST (WEB)
 class CustomBarcodeScannerScreen extends StatefulWidget {
   final String title;
   const CustomBarcodeScannerScreen({super.key, required this.title});
@@ -736,6 +736,7 @@ class _CustomBarcodeScannerScreenState extends State<CustomBarcodeScannerScreen>
   Color statusColor = Colors.amber;
   bool done = false;
   bool torchOn = false;
+  bool screenBoostOn = false;
   bool isZoomed = false;
 
   @override
@@ -744,24 +745,36 @@ class _CustomBarcodeScannerScreenState extends State<CustomBarcodeScannerScreen>
     super.dispose();
   }
 
-Future<void> _toggleFlash() async {
-  try {
-    await _controller.toggleTorch();
-    setState(() => torchOn = !torchOn);
-  } catch (_) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          kIsWeb
-              ? "Kamera browser mengunci senter (Tidak tersedia saat scan). Gunakan cahaya sekitar atau APK Android."
-              : "Flash tidak didukung pada perangkat ini.",
+  Future<void> _toggleFlash() async {
+    if (kIsWeb) {
+      setState(() => screenBoostOn = !screenBoostOn);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            screenBoostOn
+                ? "LED Web diblokir browser: Screen Boost aktif."
+                : "Screen Boost dimatikan.",
+          ),
+          duration: const Duration(seconds: 2),
         ),
-        duration: const Duration(seconds: 3),
-      ),
-    );
+      );
+      return;
+    }
+
+    try {
+      await _controller.toggleTorch();
+      setState(() => torchOn = !torchOn);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text("Flash tidak didukung pada perangkat ini."),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+    }
   }
-}
 
   Future<void> _toggleZoom() async {
     final nextZoom = !isZoomed;
@@ -775,6 +788,8 @@ Future<void> _toggleFlash() async {
 
   @override
   Widget build(BuildContext context) {
+    final bool isFlashActive = kIsWeb ? screenBoostOn : torchOn;
+
     return Scaffold(
       body: Stack(
         children: [
@@ -803,12 +818,19 @@ Future<void> _toggleFlash() async {
             ),
           ),
           Container(color: Colors.black.withOpacity(0.35)),
+          if (kIsWeb && screenBoostOn)
+            IgnorePointer(
+              child: Container(color: Colors.white.withOpacity(0.75)),
+            ),
           Center(
             child: Container(
               width: 250,
               height: 180,
               decoration: BoxDecoration(
-                border: Border.all(color: Colors.white54, width: 1.5),
+                border: Border.all(
+                  color: (kIsWeb && screenBoostOn) ? Colors.black87 : Colors.white54,
+                  width: 1.5,
+                ),
                 color: Colors.white.withOpacity(0.1),
               ),
               child: Stack(
@@ -826,7 +848,11 @@ Future<void> _toggleFlash() async {
             child: Text(
               widget.title,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w500),
+              style: TextStyle(
+                color: (kIsWeb && screenBoostOn) ? Colors.black87 : Colors.white,
+                fontSize: 28,
+                fontWeight: FontWeight.w500,
+              ),
             ),
           ),
           Positioned(
@@ -836,7 +862,11 @@ Future<void> _toggleFlash() async {
             child: Text(
               statusText,
               textAlign: TextAlign.center,
-              style: TextStyle(color: statusColor, fontSize: 22, fontWeight: FontWeight.bold),
+              style: TextStyle(
+                color: (kIsWeb && screenBoostOn) ? const Color(0xFF007E33) : statusColor,
+                fontSize: 22,
+                fontWeight: FontWeight.bold,
+              ),
             ),
           ),
           Positioned(
@@ -848,7 +878,11 @@ Future<void> _toggleFlash() async {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   IconButton(
-                    icon: const Icon(Icons.close, color: Colors.white, size: 32),
+                    icon: Icon(
+                      Icons.close,
+                      color: (kIsWeb && screenBoostOn) ? Colors.black87 : Colors.white,
+                      size: 32,
+                    ),
                     onPressed: () => Navigator.pop(context),
                   ),
                   Row(
@@ -862,14 +896,21 @@ Future<void> _toggleFlash() async {
                         child: Text(isZoomed ? "Zoom 2x" : "Zoom 1x"),
                       ),
                       const SizedBox(width: 8),
-                      IconButton(
-                        style: IconButton.styleFrom(backgroundColor: Colors.black54),
-                        icon: Icon(
-                          torchOn ? Icons.flash_on : Icons.flash_off,
-                          color: torchOn ? Colors.yellow : Colors.white,
-                          size: 28,
+                      Tooltip(
+                        message: kIsWeb ? "Screen Boost (Web)" : "Flash / Torch",
+                        child: IconButton(
+                          style: IconButton.styleFrom(
+                            backgroundColor: isFlashActive ? const Color(0xFFFFD600) : Colors.black54,
+                          ),
+                          icon: Icon(
+                            kIsWeb
+                                ? (screenBoostOn ? Icons.wb_sunny : Icons.wb_sunny_outlined)
+                                : (torchOn ? Icons.flash_on : Icons.flash_off),
+                            color: isFlashActive ? Colors.black : Colors.white,
+                            size: 28,
+                          ),
+                          onPressed: _toggleFlash,
                         ),
-                        onPressed: _toggleFlash,
                       ),
                     ],
                   ),
