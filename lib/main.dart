@@ -61,6 +61,13 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _isError = false;
   bool _loading = false;
 
+  @override
+  void dispose() {
+    _userCtrl.dispose();
+    _passCtrl.dispose();
+    super.dispose();
+  }
+
   Future<void> _doLogin() async {
     setState(() { _loading = true; _isError = false; });
     final res = await ApiService.postRequest({
@@ -101,7 +108,20 @@ class _LoginScreenState extends State<LoginScreen> {
                 const SizedBox(height: 28),
                 _styledField(_userCtrl, "Username", false, _isError),
                 const SizedBox(height: 14),
-                _styledField(_passCtrl, "Password", true, _isError),
+                _styledField(
+                  _passCtrl,
+                  "Password",
+                  _obscurePassword,
+                  _isError,
+                  suffixIcon: IconButton(
+                    tooltip: _obscurePassword ? "Show password" : "Hide password",
+                    icon: Icon(
+                      _obscurePassword ? Icons.visibility_off : Icons.visibility,
+                      color: Colors.white,
+                    ),
+                    onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                  ),
+                ),
                 const SizedBox(height: 18),
                 Row(
                   children: [
@@ -142,9 +162,17 @@ class ForgotPasswordScreen extends StatefulWidget {
 class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   final _idCtrl = TextEditingController();
   final _newPassCtrl = TextEditingController();
+  bool _obscureNewPassword = true;
   bool _loading = false;
   bool _success = false;
   String? _errMsg;
+
+  @override
+  void dispose() {
+    _idCtrl.dispose();
+    _newPassCtrl.dispose();
+    super.dispose();
+  }
 
   Future<void> _savePassword() async {
     if (_idCtrl.text.trim().isEmpty || _newPassCtrl.text.trim().isEmpty) {
@@ -181,7 +209,20 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 const SizedBox(height: 28),
                 _styledField(_idCtrl, "Staff ID", false, false),
                 const SizedBox(height: 14),
-                _styledField(_newPassCtrl, "New Password", true, false),
+                _styledField(
+                  _newPassCtrl,
+                  "New Password",
+                  _obscureNewPassword,
+                  false,
+                  suffixIcon: IconButton(
+                    tooltip: _obscureNewPassword ? "Show password" : "Hide password",
+                    icon: Icon(
+                      _obscureNewPassword ? Icons.visibility_off : Icons.visibility,
+                      color: Colors.white,
+                    ),
+                    onPressed: () => setState(() => _obscureNewPassword = !_obscureNewPassword),
+                  ),
+                ),
                 const SizedBox(height: 18),
                 SizedBox(width: 150, child: _glossyButton(_loading ? "..." : "Save", _loading ? null : _savePassword)),
                 if (_errMsg != null) ...[
@@ -210,7 +251,13 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   }
 }
 
-Widget _styledField(TextEditingController ctrl, String hint, bool obscure, bool isError) {
+Widget _styledField(
+  TextEditingController ctrl,
+  String hint,
+  bool obscure,
+  bool isError, {
+  Widget? suffixIcon,
+}) {
   return Container(
     decoration: BoxDecoration(
       color: isError ? Colors.red.withOpacity(0.28) : Colors.white.withOpacity(0.45),
@@ -227,7 +274,13 @@ Widget _styledField(TextEditingController ctrl, String hint, bool obscure, bool 
         hintText: hint,
         hintStyle: const TextStyle(color: Colors.white70, fontStyle: FontStyle.italic),
         border: InputBorder.none,
-        contentPadding: const EdgeInsets.symmetric(vertical: 12, horizontal: 14),
+        contentPadding: EdgeInsets.only(
+          top: 12,
+          bottom: 12,
+          left: suffixIcon != null ? 48 : 14,
+          right: suffixIcon != null ? 4 : 14,
+        ),
+        suffixIcon: suffixIcon,
       ),
     ),
   );
