@@ -38,9 +38,9 @@ jobs:
           cp logo.png web/icons/Icon-maskable-512.png
           cp logo.png web/apple-touch-icon.png
 
-          python3 -c '
+          python3 - << 'EOF'
           import json
-          with open("web/manifest.json", "r") as f:
+          with open("web/manifest.json", "r", encoding="utf-8") as f:
               m = json.load(f)
           m["name"] = "DDC Apps V.02"
           m["short_name"] = "DDC Apps"
@@ -48,15 +48,15 @@ jobs:
           m["orientation"] = "portrait-primary"
           m["theme_color"] = "#0288D1"
           m["background_color"] = "#0D47A1"
-          with open("web/manifest.json", "w") as f:
+          with open("web/manifest.json", "w", encoding="utf-8") as f:
               json.dump(m, f, indent=2)
-          '
+          EOF
 
-          python3 -c '
+          python3 - << 'EOF'
           import re
-          with open("web/index.html", "r") as f:
+          with open("web/index.html", "r", encoding="utf-8") as f:
               html = f.read()
-          html = re.sub(r"<meta\s+name=\"viewport\"[^>]*>", "", html)
+          html = re.sub(r'<meta\s+name="viewport"[^>]*>', "", html)
           inject = """
             <meta name="mobile-web-app-capable" content="yes">
             <meta name="apple-mobile-web-app-capable" content="yes">
@@ -71,9 +71,9 @@ jobs:
           </head>"""
           if "pdf.min.js" not in html:
               html = html.replace("</head>", inject, 1)
-          with open("web/index.html", "w") as f:
+          with open("web/index.html", "w", encoding="utf-8") as f:
               f.write(html)
-          '
+          EOF
 
       - name: Get Dependencies & Build Flutter Web
         run: |
@@ -95,6 +95,3 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
-```[cite: 7]
-
-Apakah *workflow* Web Anda saat ini sudah *green* (lolos *build* & *deploy*), atau ada *error* tertentu di log GitHub Actions?
