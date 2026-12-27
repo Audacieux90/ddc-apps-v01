@@ -14,7 +14,7 @@ import 'api_service.dart';
 import 'pdf_downloader.dart';
 import 'ui_theme.dart';
 
-// 1. LIST TASK (KARTU HIJAU / MERAH DENGAN TOMBOL EDIT DI KANAN)
+// 1. LIST TASK (KARTU HIJAU / MERAH + FITUR SORTIR)
 class TaskListScreen extends StatefulWidget {
   final String taskType;
   const TaskListScreen({super.key, required this.taskType});
@@ -28,10 +28,23 @@ class _TaskListScreenState extends State<TaskListScreen> {
   bool isLoading = true;
   String staffId = "", name = "", department = "", photoUrl = "";
 
+  // State untuk Sortir
+  String _sortBy = "rackName"; // 'rackName', 'productName', 'skuNumber'
+  bool _sortAscending = true;
+
   @override
   void initState() {
     super.initState();
     _fetch();
+  }
+
+  void _applySort() {
+    tasks.sort((a, b) {
+      final valA = (a[_sortBy] ?? "").toString().trim().toLowerCase();
+      final valB = (b[_sortBy] ?? "").toString().trim().toLowerCase();
+      final cmp = valA.compareTo(valB);
+      return _sortAscending ? cmp : -cmp;
+    });
   }
 
   Future<void> _fetch() async {
@@ -48,6 +61,7 @@ class _TaskListScreenState extends State<TaskListScreen> {
         isLoading = false;
         if (res["status"] == "success") {
           tasks = res["tasks"] ?? [];
+          _applySort();
         }
       });
     }
@@ -70,13 +84,87 @@ class _TaskListScreenState extends State<TaskListScreen> {
               total: totalCount,
               onMenuTap: () => _scaffoldKey.currentState?.openDrawer(),
             ),
+            // BARIS SORTIR (RACK NAME / PRODUCT NAME / SKU NUMBER)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
+              child: Container(
+                height: 40,
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.85),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: const Color(0xFF19B5FE), width: 1.5),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.sort, size: 18, color: Color(0xFF062467)),
+                    const SizedBox(width: 6),
+                    const Text("Sort:", style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Color(0xFF062467))),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: DropdownButtonHideUnderline(
+                        child: DropdownButton<String>(
+                          value: _sortBy,
+                          isExpanded: true,
+                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Colors.black87),
+                          items: const [
+                            DropdownMenuItem(value: "rackName", child: Text("Rack Name")),
+                            DropdownMenuItem(value: "productName", child: Text("Product Name")),
+                            DropdownMenuItem(value: "skuNumber", child: Text("SKU Number")),
+                          ],
+                          onChanged: (val) {
+                            if (val != null) {
+                              setState(() {
+                                _sortBy = val;
+                                _applySort();
+                              });
+                            }
+                          },
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    InkWell(
+                      onTap: () {
+                        setState(() {
+                          _sortAscending = !_sortAscending;
+                          _applySort();
+                        });
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF062467),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              _sortAscending ? Icons.arrow_upward : Icons.arrow_downward,
+                              size: 14,
+                              color: Colors.white,
+                            ),
+                            const SizedBox(width: 3),
+                            Text(
+                              _sortAscending ? "A-Z" : "Z-A",
+                              style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.bold),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
             Expanded(
               child: isLoading
                   ? const Center(child: CircularProgressIndicator(color: Colors.white))
                   : RefreshIndicator(
                       onRefresh: _fetch,
                       child: ListView.builder(
-                        padding: const EdgeInsets.fromLTRB(14, 6, 14, 20),
+                        padding: const EdgeInsets.fromLTRB(14, 2, 14, 20),
                         itemCount: tasks.length,
                         itemBuilder: (ctx, i) {
                           final item = tasks[i];
@@ -192,7 +280,6 @@ class _StockOpnameEditScreenState extends State<StockOpnameEditScreen> {
   int get ldp => (widget.item["ldp"] as num).toInt();
   int get lbh => (widget.item["lbh"] as num).toInt();
 
-  // Sesuai rumus di dokumen Word: (Good + Bad) - Available = Gap
   int get gap => (goodQty + badQty) - sysAvail;
 
   String get slocAccuracy {
@@ -405,7 +492,6 @@ class _StockOpnameEditScreenState extends State<StockOpnameEditScreen> {
                       ],
                     ),
                     const SizedBox(height: 10),
-                    // KARTU PUTIH DETAIL PRODUCT
                     Container(
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14)),
@@ -446,7 +532,6 @@ class _StockOpnameEditScreenState extends State<StockOpnameEditScreen> {
                       ),
                     ),
                     const SizedBox(height: 12),
-                    // BARIS INPUT GOOD, BAD, GAP
                     Row(
                       children: [
                         Expanded(child: _qtyInputBox("Good", _goodCtrl, const Color(0xFF69A896), true)),
@@ -632,7 +717,7 @@ class _StockOpnameEditScreenState extends State<StockOpnameEditScreen> {
   }
 }
 
-// 3. LAYAR SCANNER KAMERA DENGAN FLASH & ZOOM
+// 3. LAYAR SCANNER KAMERA DENGAN ZOOM VISUAL (WEB) + FLASH (ANDROID)
 class CustomBarcodeScannerScreen extends StatefulWidget {
   final String title;
   const CustomBarcodeScannerScreen({super.key, required this.title});
@@ -660,26 +745,29 @@ class _CustomBarcodeScannerScreenState extends State<CustomBarcodeScannerScreen>
   }
 
   Future<void> _toggleFlash() async {
-    try {
-      await _controller.toggleTorch();
-      setState(() => torchOn = !torchOn);
-    } catch (_) {
-      if (!mounted) return;
+    if (kIsWeb) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text("Browser iPhone tidak mendukung kontrol Flash. Gunakan senter dari Control Center."),
+          content: Text("Safari iPhone membatasi kontrol Flash web. Nyalakan Senter dari Control Center sebelum scan."),
           duration: Duration(seconds: 3),
         ),
       );
+      return;
     }
+    try {
+      await _controller.toggleTorch();
+      setState(() => torchOn = !torchOn);
+    } catch (_) {}
   }
 
   Future<void> _toggleZoom() async {
-    try {
-      final nextZoom = !isZoomed;
-      await _controller.setZoomScale(nextZoom ? 0.5 : 0.0);
-      setState(() => isZoomed = nextZoom);
-    } catch (_) {}
+    final nextZoom = !isZoomed;
+    setState(() => isZoomed = nextZoom);
+    if (!kIsWeb) {
+      try {
+        await _controller.setZoomScale(nextZoom ? 0.5 : 0.0);
+      } catch (_) {}
+    }
   }
 
   @override
@@ -687,23 +775,29 @@ class _CustomBarcodeScannerScreenState extends State<CustomBarcodeScannerScreen>
     return Scaffold(
       body: Stack(
         children: [
-          MobileScanner(
-            controller: _controller,
-            onDetect: (cap) async {
-              if (done) return;
-              final barcodes = cap.barcodes;
-              if (barcodes.isNotEmpty && barcodes.first.rawValue != null) {
-                done = true;
-                final code = barcodes.first.rawValue!;
-                setState(() {
-                  statusText = "Success";
-                  statusColor = const Color(0xFF00E676);
-                });
-                await Future.delayed(const Duration(milliseconds: 300));
-                if (!context.mounted) return;
-                Navigator.pop(context, code);
-              }
-            },
+          // Transform.scale memberikan efek Zoom 2x di Web/iPhone
+          ClipRect(
+            child: Transform.scale(
+              scale: (kIsWeb && isZoomed) ? 2.0 : 1.0,
+              child: MobileScanner(
+                controller: _controller,
+                onDetect: (cap) async {
+                  if (done) return;
+                  final barcodes = cap.barcodes;
+                  if (barcodes.isNotEmpty && barcodes.first.rawValue != null) {
+                    done = true;
+                    final code = barcodes.first.rawValue!;
+                    setState(() {
+                      statusText = "Success";
+                      statusColor = const Color(0xFF00E676);
+                    });
+                    await Future.delayed(const Duration(milliseconds: 300));
+                    if (!context.mounted) return;
+                    Navigator.pop(context, code);
+                  }
+                },
+              ),
+            ),
           ),
           Container(color: Colors.black.withOpacity(0.35)),
           Center(
@@ -742,7 +836,6 @@ class _CustomBarcodeScannerScreenState extends State<CustomBarcodeScannerScreen>
               style: TextStyle(color: statusColor, fontSize: 22, fontWeight: FontWeight.bold),
             ),
           ),
-          // Tombol Tutup (X), Flash, dan Zoom
           Positioned(
             top: 0,
             left: 12,
@@ -760,7 +853,7 @@ class _CustomBarcodeScannerScreenState extends State<CustomBarcodeScannerScreen>
                       TextButton(
                         onPressed: _toggleZoom,
                         style: TextButton.styleFrom(
-                          backgroundColor: Colors.black54,
+                          backgroundColor: isZoomed ? const Color(0xFF0288D1) : Colors.black54,
                           foregroundColor: Colors.white,
                         ),
                         child: Text(isZoomed ? "Zoom 2x" : "Zoom 1x"),
