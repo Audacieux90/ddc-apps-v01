@@ -255,7 +255,7 @@ class _StockOpnameEditScreenState extends State<StockOpnameEditScreen> {
   }
 
   Future<void> _takePhoto(bool isUnmatch) async {
-    final p = await ImagePicker().pickImage(source: ImageSource.camera, maxWidth: 640, imageQuality: 65);
+    final p = await ImagePicker().pickImage(source: ImageSource.camera, maxWidth: 480, imageQuality: 50);
     if (p == null) return;
 
     if (mounted) {
@@ -272,7 +272,7 @@ class _StockOpnameEditScreenState extends State<StockOpnameEditScreen> {
     Uint8List finalBytes = rawBytes;
 
     if (decoded != null) {
-      final target = decoded.width > 640 ? img.copyResize(decoded, width: 640) : decoded;
+      final target = decoded.width > 480 ? img.copyResize(decoded, width: 480) : decoded;
       final line1 = "DCC Apps - HUB PSG";
       final line2 = timeText;
       final line3 = locationText.length > 48 ? "${locationText.substring(0, 45)}..." : locationText;
@@ -303,7 +303,7 @@ class _StockOpnameEditScreenState extends State<StockOpnameEditScreen> {
       img.drawString(target, line2, font: font, x: startX + pad, y: startY + pad + lineH, color: white);
       img.drawString(target, line3, font: font, x: startX + pad, y: startY + pad + (lineH * 2), color: white);
 
-      finalBytes = Uint8List.fromList(img.encodeJpg(target, quality: 65));
+      finalBytes = Uint8List.fromList(img.encodeJpg(target, quality: 50));
     }
 
     final b64 = base64Encode(finalBytes);
@@ -632,7 +632,7 @@ class _StockOpnameEditScreenState extends State<StockOpnameEditScreen> {
   }
 }
 
-// 3. LAYAR SCANNER KAMERA SESUAI MOCKUP
+// 3. LAYAR SCANNER KAMERA DENGAN FLASH & ZOOM
 class CustomBarcodeScannerScreen extends StatefulWidget {
   final String title;
   const CustomBarcodeScannerScreen({super.key, required this.title});
@@ -641,9 +641,46 @@ class CustomBarcodeScannerScreen extends StatefulWidget {
 }
 
 class _CustomBarcodeScannerScreenState extends State<CustomBarcodeScannerScreen> {
-  String statusText = "QR code can't be read";
-  Color statusColor = Colors.red;
+  final MobileScannerController _controller = MobileScannerController(
+    facing: CameraFacing.back,
+    detectionSpeed: DetectionSpeed.normal,
+    cameraResolution: const Size(1280, 720),
+  );
+
+  String statusText = "Arahkan kamera ke barcode";
+  Color statusColor = Colors.amber;
   bool done = false;
+  bool torchOn = false;
+  bool isZoomed = false;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _toggleFlash() async {
+    try {
+      await _controller.toggleTorch();
+      setState(() => torchOn = !torchOn);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text("Browser iPhone tidak mendukung kontrol Flash. Gunakan senter dari Control Center."),
+          duration: Duration(seconds: 3),
+        ),
+      );
+    }
+  }
+
+  Future<void> _toggleZoom() async {
+    try {
+      final nextZoom = !isZoomed;
+      await _controller.setZoomScale(nextZoom ? 0.5 : 0.0);
+      setState(() => isZoomed = nextZoom);
+    } catch (_) {}
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -651,6 +688,7 @@ class _CustomBarcodeScannerScreenState extends State<CustomBarcodeScannerScreen>
       body: Stack(
         children: [
           MobileScanner(
+            controller: _controller,
             onDetect: (cap) async {
               if (done) return;
               final barcodes = cap.barcodes;
@@ -661,7 +699,7 @@ class _CustomBarcodeScannerScreenState extends State<CustomBarcodeScannerScreen>
                   statusText = "Success";
                   statusColor = const Color(0xFF00E676);
                 });
-                await Future.delayed(const Duration(milliseconds: 500));
+                await Future.delayed(const Duration(milliseconds: 300));
                 if (!context.mounted) return;
                 Navigator.pop(context, code);
               }
@@ -670,9 +708,12 @@ class _CustomBarcodeScannerScreenState extends State<CustomBarcodeScannerScreen>
           Container(color: Colors.black.withOpacity(0.35)),
           Center(
             child: Container(
-              width: 240,
+              width: 250,
               height: 180,
-              decoration: BoxDecoration(border: Border.all(color: Colors.white54, width: 1.5), color: Colors.white.withOpacity(0.1)),
+              decoration: BoxDecoration(
+                border: Border.all(color: Colors.white54, width: 1.5),
+                color: Colors.white.withOpacity(0.1),
+              ),
               child: Stack(
                 children: [
                   Center(child: Container(height: 1.5, width: 200, color: const Color(0xFF00E676))),
@@ -682,24 +723,61 @@ class _CustomBarcodeScannerScreenState extends State<CustomBarcodeScannerScreen>
             ),
           ),
           Positioned(
-            top: 120,
+            top: 110,
             left: 0,
             right: 0,
-            child: Text(widget.title, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w500)),
+            child: Text(
+              widget.title,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w500),
+            ),
           ),
           Positioned(
             bottom: 130,
             left: 0,
             right: 0,
-            child: Text(statusText, textAlign: TextAlign.center, style: TextStyle(color: statusColor, fontSize: 26, fontWeight: FontWeight.bold)),
+            child: Text(
+              statusText,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: statusColor, fontSize: 22, fontWeight: FontWeight.bold),
+            ),
           ),
+          // Tombol Tutup (X), Flash, dan Zoom
           Positioned(
             top: 0,
             left: 12,
+            right: 12,
             child: SafeArea(
-              child: IconButton(
-                icon: const Icon(Icons.close, color: Colors.white, size: 32),
-                onPressed: () => Navigator.pop(context),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  IconButton(
+                    icon: const Icon(Icons.close, color: Colors.white, size: 32),
+                    onPressed: () => Navigator.pop(context),
+                  ),
+                  Row(
+                    children: [
+                      TextButton(
+                        onPressed: _toggleZoom,
+                        style: TextButton.styleFrom(
+                          backgroundColor: Colors.black54,
+                          foregroundColor: Colors.white,
+                        ),
+                        child: Text(isZoomed ? "Zoom 2x" : "Zoom 1x"),
+                      ),
+                      const SizedBox(width: 8),
+                      IconButton(
+                        style: IconButton.styleFrom(backgroundColor: Colors.black54),
+                        icon: Icon(
+                          torchOn ? Icons.flash_on : Icons.flash_off,
+                          color: torchOn ? Colors.yellow : Colors.white,
+                          size: 28,
+                        ),
+                        onPressed: _toggleFlash,
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
           ),
