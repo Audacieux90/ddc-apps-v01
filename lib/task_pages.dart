@@ -744,21 +744,24 @@ class _CustomBarcodeScannerScreenState extends State<CustomBarcodeScannerScreen>
     super.dispose();
   }
 
-  Future<void> _toggleFlash() async {
-    if (kIsWeb) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text("Safari iPhone membatasi kontrol Flash web. Nyalakan Senter dari Control Center sebelum scan."),
-          duration: Duration(seconds: 3),
+Future<void> _toggleFlash() async {
+  try {
+    await _controller.toggleTorch();
+    setState(() => torchOn = !torchOn);
+  } catch (_) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          kIsWeb
+              ? "Kamera browser mengunci senter (Tidak tersedia saat scan). Gunakan cahaya sekitar atau APK Android."
+              : "Flash tidak didukung pada perangkat ini.",
         ),
-      );
-      return;
-    }
-    try {
-      await _controller.toggleTorch();
-      setState(() => torchOn = !torchOn);
-    } catch (_) {}
+        duration: const Duration(seconds: 3),
+      ),
+    );
   }
+}
 
   Future<void> _toggleZoom() async {
     final nextZoom = !isZoomed;
