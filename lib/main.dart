@@ -15,7 +15,7 @@ class DdcApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'DDC Apps V.01',
+      title: 'DDC Apps V.02',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(useMaterial3: true),
       home: const SplashCheckScreen(),
@@ -96,7 +96,7 @@ class _LoginScreenState extends State<LoginScreen> {
               children: [
                 Image.asset('logo.png', height: 95, errorBuilder: (_, __, ___) => const Text("ASTRO", style: TextStyle(fontSize: 42, fontWeight: FontWeight.w900, color: Colors.white))),
                 const SizedBox(height: 18),
-                const Text("DDC Apps V.01", style: TextStyle(color: Color(0xFF81D4FA), fontSize: 24, fontStyle: FontStyle.italic)),
+                const Text("DDC Apps V.02", style: TextStyle(color: Color(0xFF81D4FA), fontSize: 24, fontStyle: FontStyle.italic)),
                 const SizedBox(height: 28),
                 _styledField(_userCtrl, "Username", false, _isError),
                 const SizedBox(height: 14),
@@ -176,7 +176,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               children: [
                 Image.asset('logo.png', height: 95, errorBuilder: (_, __, ___) => const Text("ASTRO", style: TextStyle(fontSize: 42, fontWeight: FontWeight.w900, color: Colors.white))),
                 const SizedBox(height: 18),
-                const Text("DDC Apps V.01", style: TextStyle(color: Color(0xFF81D4FA), fontSize: 24, fontStyle: FontStyle.italic)),
+                const Text("DDC Apps V.02", style: TextStyle(color: Color(0xFF81D4FA), fontSize: 24, fontStyle: FontStyle.italic)),
                 const SizedBox(height: 28),
                 _styledField(_idCtrl, "Staff ID", false, false),
                 const SizedBox(height: 14),
